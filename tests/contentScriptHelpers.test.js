@@ -16,8 +16,11 @@ const flushFrame = () => rafQueue.splice(0).forEach(cb => cb());
 
 // Minimal element stand-in: `classes` decides what `matches` returns,
 // `children` is what `querySelectorAll` returns for a matching selector.
-const el = (classes = [], children = []) => ({
+const el = (classes = [], children = [], { tagName = 'DIV', isConnected = true } = {}) => ({
   nodeType: 1,
+  tagName,
+  isConnected,
+  classList: { contains: c => classes.includes(c) },
   matches: sel => classes.includes(sel),
   querySelectorAll: sel => children.filter(c => c.matches(sel)),
 });
@@ -58,6 +61,41 @@ describe('addedElements', () => {
 
     expect(helpers.addedElements([{ addedNodes: [a, text] }, { addedNodes: [b] }])).toEqual([a, b]);
     expect(helpers.addedElements(null)).toEqual([]);
+  });
+
+  it('skips nodes detached again within the same frame', () => {
+    const kept = el();
+    const gone = el([], [], { isConnected: false });
+
+    expect(helpers.addedElements([{ addedNodes: [gone, kept] }])).toEqual([kept]);
+  });
+
+  it("skips the extension's own inserted imgs but keeps other imgs", () => {
+    const cat = el(['nyan-running'], [], { tagName: 'IMG' });
+    const rainbow = el(['main-rainbow'], [], { tagName: 'IMG' });
+    const ytImg = el(['yt-core-image'], [], { tagName: 'IMG' });
+    const divWithOurClass = el(['rainbow']);
+
+    expect(helpers.addedElements([{ addedNodes: [cat, rainbow, ytImg, divWithOurClass] }])).toEqual([
+      ytImg,
+      divWithOurClass,
+    ]);
+  });
+});
+
+describe('togglePreview', () => {
+  it('queries only inside the given root', () => {
+    const queried = [];
+    const root = { querySelectorAll: sel => (queried.push(sel), []) };
+
+    globalThis.document = { querySelectorAll: () => expect.fail('document-wide query') };
+    helpers.togglePreview(root);
+
+    expect(queried).toEqual([
+      '.ytProgressBarPlayheadProgressBarPlayheadDot',
+      '.ytProgressBarLineProgressBarPlayed',
+      '.ytProgressBarLineProgressBarLoaded',
+    ]);
   });
 });
 

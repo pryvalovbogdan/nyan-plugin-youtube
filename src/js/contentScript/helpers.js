@@ -135,6 +135,20 @@ export function findInAdded(roots, selector) {
   return found;
 }
 
+// Classes on the <img> elements this extension inserts. Our own insertions
+// land inside observed subtrees and would otherwise re-trigger a full pass.
+const OWN_IMG_CLASSES = [
+  PLUGIN_CLASSES.CAT_RUNNING,
+  PLUGIN_CLASSES.RAINBOW,
+  PLUGIN_CLASSES.NIGHT_SKY,
+  PLUGIN_CLASSES.MAIN_RAINBOW,
+  PLUGIN_CLASSES.MAIN_RAINBOW_WATCHED,
+];
+
+const isOwnImg = node => node.tagName === 'IMG' && OWN_IMG_CLASSES.some(c => node.classList.contains(c));
+
+// Element nodes added by `mutations`, minus our own <img>s and nodes already
+// detached again within the same frame (YouTube adds and removes a lot).
 export function addedElements(mutations) {
   const elements = [];
 
@@ -142,7 +156,7 @@ export function addedElements(mutations) {
 
   for (const m of mutations) {
     for (const node of m.addedNodes) {
-      if (node.nodeType === Node.ELEMENT_NODE) elements.push(node);
+      if (node.nodeType === Node.ELEMENT_NODE && node.isConnected && !isOwnImg(node)) elements.push(node);
     }
   }
 
@@ -255,15 +269,17 @@ export function addObserver(node, config = { attributes: false, childList: true,
   observer.observe(node, config);
 }
 
-export const togglePreview = () => {
-  document.querySelectorAll(YT_SELECTORS.HOVER_PLAYHEAD_DOT).forEach(dot => {
+// `root` scopes the lookups to one preview player (inline feed preview, Shorts)
+// instead of sweeping the whole document on every flush.
+export const togglePreview = (root = document) => {
+  root.querySelectorAll(YT_SELECTORS.HOVER_PLAYHEAD_DOT).forEach(dot => {
     if (dot.classList.contains(PLUGIN_CLASSES.DOT_HIDDEN)) return;
 
     dot.style.display = 'none';
     dot.classList.add(PLUGIN_CLASSES.DOT_HIDDEN);
   });
 
-  document.querySelectorAll(YT_SELECTORS.HOVER_PROGRESS_PLAYED).forEach(item => {
+  root.querySelectorAll(YT_SELECTORS.HOVER_PROGRESS_PLAYED).forEach(item => {
     if (
       item.querySelector(`.${PLUGIN_CLASSES.MAIN_RAINBOW}`) ||
       item.classList.contains(PLUGIN_CLASSES.SCRUBBER_ATTACHED)
@@ -293,7 +309,7 @@ export const togglePreview = () => {
     item.append(cat);
   });
 
-  document.querySelectorAll(YT_SELECTORS.HOVER_PROGRESS_LOADED).forEach(item => {
+  root.querySelectorAll(YT_SELECTORS.HOVER_PROGRESS_LOADED).forEach(item => {
     if (item.querySelector(`.${PLUGIN_CLASSES.NIGHT_SKY}`)) return;
 
     const sky = document.createElement('img');

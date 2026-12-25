@@ -32,7 +32,7 @@ import {
   url,
   waitForElement,
 } from './contentScript/helpers.js';
-import { count } from './contentScript/perfStats.js';
+import { count, track } from './contentScript/perfStats.js';
 
 chrome.storage.local.get([STORAGE_KEYS.CUSTOM_USER_CAT, STORAGE_KEYS.CAT_STYLE_OVERRIDES], localResult => {
   if (localResult[STORAGE_KEYS.CAT_STYLE_OVERRIDES]) {
@@ -262,50 +262,97 @@ if (isMobileSafari) {
   // #content covers the whole page (feed, comments, chat), so this fires on almost
   // every scroll tick. Work is scoped to the subtrees that were actually added
   // instead of sweeping the whole document each frame.
+  // Everything the page observer reacts to, matched in a single query per
+  // added root (was one query per selector).
+  const BAR_TARGETS = [
+    activeSelectors.CHAPTERS_CONTAINER,
+    YT_SELECTORS.WATCHED_PROGRESS_BAR,
+    YT_SELECTORS.RESUME_PROGRESS_BAR,
+  ].join(', ');
+  // Player parts: when none of these is added (or added into), the batch is feed,
+  // comments or chat, and the global player lookups below can be skipped.
+  const PLAYER_TARGETS = [
+    YT_SELECTORS.SCRUBBER_CONTAINER,
+    YT_SELECTORS.MINI_PLAYER_UI,
+    YT_SELECTORS.HOVER_PLAYHEAD_DOT,
+    YT_SELECTORS.HOVER_PROGRESS_PLAYED,
+  ].join(', ');
+  const PAGE_TARGETS = `${BAR_TARGETS}, ${PLAYER_TARGETS}`;
+  // Self-heal fallback: run the player check at least this often even when no
+  // player part was added: YouTube can re-render inside a scrubber, or show the
+  // mini player by toggling classes. Checking every root's ancestors instead
+  // costs as much as the lookups it would save.
+  const PLAYER_CHECK_MAX_GAP_MS = 1000;
+  let lastPlayerCheck = 0;
+
+  // Returns whether any added node belongs to a player.
+  const scanAdded = track('content.scanAdded', added => {
+    let touchesPlayer = false;
+
+    findInAdded(added, PAGE_TARGETS).forEach(el => {
+      if (el.matches(activeSelectors.CHAPTERS_CONTAINER)) {
+        addObserver(el, { attributes: false, childList: true, subtree: true });
+      }
+
+      // Thumbnail bars: can be hundreds of nodes on feed pages — only touch new ones.
+      if (el.matches(YT_SELECTORS.WATCHED_PROGRESS_BAR)) attachWatchedRainbow(el);
+
+      if (el.matches(YT_SELECTORS.RESUME_PROGRESS_BAR)) attachMainRainbow(el);
+
+      if (!touchesPlayer && el.matches(PLAYER_TARGETS)) touchesPlayer = true;
+    });
+
+    return touchesPlayer;
+  });
+
+  const checkPlayer = track('content.checkPlayer', () => {
+    lastPlayerCheck = performance.now();
+
+    // Player scrubbers: only a handful exist, so a single global lookup keeps
+    // the previous self-healing behaviour (cat re-added if YouTube re-renders).
+    const scrubbers = document.querySelectorAll(YT_SELECTORS.SCRUBBER_CONTAINER);
+    const needsCat = Array.prototype.some.call(scrubbers, s => !s.querySelector(`.${PLUGIN_CLASSES.CAT_RUNNING}`));
+
+    if (needsCat) {
+      const defaultScrubbers = document.querySelectorAll(YT_SELECTORS.SCRUBBER_BUTTON);
+
+      toggleCurrentVideo(defaultScrubbers[0], scrubbers);
+      defaultScrubbers.forEach(btn => (btn.style.display = 'none'));
+    }
+
+    // Shorts-only branch: skip on every other route. Scoped to the Shorts
+    // container, which holds the Shorts progress bar.
+    if (location.pathname.startsWith('/shorts')) {
+      const shorts = document.querySelector(YT_SELECTORS.SHORTS_CONTAINER);
+
+      if (shorts && shorts.querySelector(YT_SELECTORS.HOVER_PLAYHEAD_DOT)) {
+        togglePreview(shorts);
+      }
+    }
+
+    // Mini player scrubber
+    const miniPlayerParent = document.querySelector(YT_SELECTORS.MINI_PLAYER_UI);
+    const miniScrubber = miniPlayerParent?.parentNode?.querySelector(YT_SELECTORS.SCRUBBER_CONTAINER);
+
+    if (miniPlayerParent && miniScrubber && !miniScrubber.classList.contains(PLUGIN_CLASSES.MINI_PLAYER_ATTACHED)) {
+      miniScrubber.classList.add(PLUGIN_CLASSES.MINI_PLAYER_ATTACHED);
+      toggleCurrentVideo();
+    }
+  });
+
   waitForElement(YT_SELECTORS.CONTENT, contentEl => {
     const observer = new MutationObserver(
       rafCoalesce(mutations => {
         const added = addedElements(mutations);
 
+        count('content.addedRoots', added.length);
+
         if (!added.length) return;
 
-        findInAdded(added, activeSelectors.CHAPTERS_CONTAINER).forEach(node => {
-          addObserver(node, { attributes: false, childList: true, subtree: true });
-        });
+        const touchesPlayer = scanAdded(added);
 
-        // Thumbnail bars: can be hundreds of nodes on feed pages — only touch new ones.
-        findInAdded(added, YT_SELECTORS.WATCHED_PROGRESS_BAR).forEach(attachWatchedRainbow);
-        findInAdded(added, YT_SELECTORS.RESUME_PROGRESS_BAR).forEach(attachMainRainbow);
-
-        // Player scrubbers: only a handful exist, so a single global lookup keeps
-        // the previous self-healing behaviour (cat re-added if YouTube re-renders).
-        const scrubbers = document.querySelectorAll(YT_SELECTORS.SCRUBBER_CONTAINER);
-        const needsCat = Array.prototype.some.call(scrubbers, s => !s.querySelector(`.${PLUGIN_CLASSES.CAT_RUNNING}`));
-
-        if (needsCat) {
-          const defaultScrubbers = document.querySelectorAll(YT_SELECTORS.SCRUBBER_BUTTON);
-
-          toggleCurrentVideo(defaultScrubbers[0], scrubbers);
-          defaultScrubbers.forEach(btn => (btn.style.display = 'none'));
-        }
-
-        // Shorts-only branch: skip on every other route.
-        if (location.pathname.startsWith('/shorts')) {
-          const d = document.querySelector(YT_SELECTORS.SHORTS_CONTAINER);
-          const dot = document.querySelector(YT_SELECTORS.HOVER_PLAYHEAD_DOT);
-
-          if (d && dot) {
-            togglePreview();
-          }
-        }
-
-        // Mini player scrubber
-        const miniPlayerParent = document.querySelector(YT_SELECTORS.MINI_PLAYER_UI);
-        const miniScrubber = miniPlayerParent?.parentNode?.querySelector(YT_SELECTORS.SCRUBBER_CONTAINER);
-
-        if (miniPlayerParent && miniScrubber && !miniScrubber.classList.contains(PLUGIN_CLASSES.MINI_PLAYER_ATTACHED)) {
-          miniScrubber.classList.add(PLUGIN_CLASSES.MINI_PLAYER_ATTACHED);
-          toggleCurrentVideo();
+        if (touchesPlayer || performance.now() - lastPlayerCheck > PLAYER_CHECK_MAX_GAP_MS) {
+          checkPlayer();
         }
       }, 'content'),
     );
@@ -319,13 +366,19 @@ if (isMobileSafari) {
   });
 
   // Video hover preview
+  // Scoped to the preview player's own subtree; batches that only remove nodes
+  // (or only contain our own imgs) have nothing to decorate.
   const observePreview = (root, name) => {
-    const observer = new MutationObserver(rafCoalesce(() => togglePreview(), name));
+    const observer = new MutationObserver(
+      rafCoalesce(mutations => {
+        if (addedElements(mutations).length) togglePreview(root);
+      }, name),
+    );
 
     count('observersActive');
 
     observer.observe(root, { attributes: false, childList: true, subtree: true });
-    togglePreview();
+    togglePreview(root);
   };
 
   waitForElement(YT_SELECTORS.PLAYER_CONTROLS, el => observePreview(el, 'preview'));
