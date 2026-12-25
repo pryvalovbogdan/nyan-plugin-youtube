@@ -49,17 +49,84 @@
             </div>
         </div>
     </div>
-    <div class="bar-visibility-controls">
-        <span class="controls-section-title" id="progressBarTitle">Hide progress bar</span>
-        <div class="bar-visibility-options">
-            <label class="bar-visibility-row">
-                <input type="checkbox" class="bar-visibility-checkbox" id="hideRainbowCheckbox">
-                <span class="control-label" id="labelHideRainbow">Rainbow</span>
-            </label>
-            <label class="bar-visibility-row">
-                <input type="checkbox" class="bar-visibility-checkbox" id="hideNightSkyCheckbox">
-                <span class="control-label" id="labelHideNightSky">Night sky</span>
-            </label>
+    <div class="bar-style-summary" id="barStyleSummary">
+        <span class="controls-section-title" data-i18n="barStyleTitle">Progress bar style</span>
+        <button type="button" class="bar-style-open" data-bar-kind="played" aria-haspopup="dialog" aria-controls="barStyleControls" aria-expanded="false">
+            <span class="control-label" data-i18n="barPlayed">Played</span>
+            <img class="bar-style-preview bar-style-thumb" id="barSummary-played" src="./assets/rainbow.png" alt="">
+        </button>
+        <button type="button" class="bar-style-open" data-bar-kind="loaded" aria-haspopup="dialog" aria-controls="barStyleControls" aria-expanded="false">
+            <span class="control-label" data-i18n="barLoaded">Loaded</span>
+            <img class="bar-style-preview bar-style-thumb" id="barSummary-loaded" src="./assets/night-sky.gif" alt="">
+        </button>
+    </div>
+    <div class="bar-style-backdrop" id="barStyleBackdrop" hidden></div>
+    <div class="bar-style-controls" id="barStyleControls" role="dialog" aria-labelledby="barStyleDialogTitle" hidden>
+        <div class="bar-style-header">
+            <span class="controls-section-title" id="barStyleDialogTitle" data-i18n="barStyleTitle">Progress bar style</span>
+            <button type="button" class="bar-style-btn bar-style-icon-btn bar-style-close" id="barStyleClose" title="Close" aria-label="Close" data-i18n-title="barStyleClose" data-i18n-aria-label="barStyleClose">
+                <svg class="bar-style-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+            </button>
+        </div>
+        <div class="bar-themes" id="barThemes" role="group" aria-label="Themes" data-i18n-aria-label="barThemes">
+            <button type="button" class="bar-theme" data-bar-theme="classic" aria-pressed="false" title="Classic" aria-label="Classic" data-i18n-title="barThemeClassic" data-i18n-aria-label="barThemeClassic"><img src="./assets/rainbow.png" alt=""><img src="./assets/night-sky.gif" alt=""></button>
+            <button type="button" class="bar-theme" data-bar-theme="rainbow" aria-pressed="false" title="Rainbow" aria-label="Rainbow" data-i18n-title="barThemeRainbow" data-i18n-aria-label="barThemeRainbow"><img src="./assets/bar-rainbow-played.gif" alt=""><img src="./assets/bar-rainbow-loaded.gif" alt=""></button>
+            <button type="button" class="bar-theme" data-bar-theme="stars" aria-pressed="false" title="Stars" aria-label="Stars" data-i18n-title="barThemeStars" data-i18n-aria-label="barThemeStars"><img src="./assets/bar-stars-played.gif" alt=""><img src="./assets/bar-stars-loaded.gif" alt=""></button>
+            <button type="button" class="bar-theme" data-bar-theme="candy" aria-pressed="false" title="Candy" aria-label="Candy" data-i18n-title="barThemeCandy" data-i18n-aria-label="barThemeCandy"><img src="./assets/bar-candy-played.gif" alt=""><img src="./assets/bar-candy-loaded.gif" alt=""></button>
+            <button type="button" class="bar-theme" data-bar-theme="pastry" aria-pressed="false" title="Pastry" aria-label="Pastry" data-i18n-title="barThemePastry" data-i18n-aria-label="barThemePastry"><img src="./assets/bar-pastry-played.gif" alt=""><img src="./assets/bar-pastry-loaded.gif" alt=""></button>
+            <button type="button" class="bar-theme" data-bar-theme="milkshake" aria-pressed="false" title="Milkshake" aria-label="Milkshake" data-i18n-title="barThemeMilkshake" data-i18n-aria-label="barThemeMilkshake"><img src="./assets/bar-milkshake-played.gif" alt=""><img src="./assets/bar-milkshake-loaded.gif" alt=""></button>
+            <button type="button" class="bar-theme" data-bar-theme="sakura" aria-pressed="false" title="Sakura" aria-label="Sakura" data-i18n-title="barThemeSakura" data-i18n-aria-label="barThemeSakura"><img src="./assets/bar-sakura-played.gif" alt=""><img src="./assets/bar-sakura-loaded.gif" alt=""></button>
+            <button type="button" class="bar-theme" data-bar-theme="hearts" aria-pressed="false" title="Hearts" aria-label="Hearts" data-i18n-title="barThemeHearts" data-i18n-aria-label="barThemeHearts"><img src="./assets/bar-hearts-played.gif" alt=""><img src="./assets/bar-hearts-loaded.gif" alt=""></button>
+            <button type="button" class="bar-theme" data-bar-theme="paws" aria-pressed="false" title="Paws" aria-label="Paws" data-i18n-title="barThemePaws" data-i18n-aria-label="barThemePaws"><img src="./assets/bar-paws-played.gif" alt=""><img src="./assets/bar-paws-loaded.gif" alt=""></button>
+            <button type="button" class="bar-theme" data-bar-theme="ocean" aria-pressed="false" title="Ocean" aria-label="Ocean" data-i18n-title="barThemeOcean" data-i18n-aria-label="barThemeOcean"><img src="./assets/bar-ocean-played.gif" alt=""><img src="./assets/bar-ocean-loaded.gif" alt=""></button>
+        </div>
+        <div class="bar-style-row bar-style-row-played">
+            <span class="control-label" data-i18n="barPlayed">Played</span>
+            <label class="bar-style-preview-btn" for="barUpload-played" title="Upload" data-i18n-title="barUpload"><img class="bar-style-preview" id="barPreview-played" src="./assets/rainbow.png" alt=""></label>
+            <div class="bar-style-actions">
+                <label class="bar-style-btn bar-style-icon-btn" for="barUpload-played" title="Upload" aria-label="Upload" data-i18n-title="barUpload" data-i18n-aria-label="barUpload">
+                    <svg class="bar-style-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 10.5V2.5M4.5 6 8 2.5 11.5 6M2.5 13.5h11"/></svg>
+                    <input type="file" id="barUpload-played" accept="image/*" hidden>
+                </label>
+                <button class="bar-style-btn bar-style-icon-btn bar-style-hide" id="barHide-played" aria-pressed="false" title="Hide" aria-label="Hide" data-i18n-title="barHide" data-i18n-aria-label="barHide">
+                    <svg class="bar-style-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5 13.5 2.5"/></svg>
+                </button>
+                <button class="bar-style-btn bar-style-icon-btn" id="barGradientBtn-played" aria-expanded="false" title="Gradient" aria-label="Gradient" data-i18n-title="barGradient" data-i18n-aria-label="barGradient">
+                    <svg class="bar-style-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.5"/><path class="bar-style-icon-fill" d="M8 2.5a5.5 5.5 0 0 1 0 11Z"/></svg>
+                </button>
+                <button class="bar-style-btn bar-style-icon-btn" id="barReset-played" title="Reset" aria-label="Reset" data-i18n-title="barReset" data-i18n-aria-label="barReset">
+                    <svg class="bar-style-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8a5 5 0 1 0 1.46-3.54M3 2.5v2.75h2.75"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="bar-style-gradient" id="barGradientPanel-played" hidden>
+            <input type="color" class="bar-style-color" id="barColorA-played" aria-label="Gradient start colour" data-i18n-aria-label="barColorStart">
+            <input type="color" class="bar-style-color" id="barColorB-played" aria-label="Gradient end colour" data-i18n-aria-label="barColorEnd">
+            <button class="bar-style-btn bar-style-apply" id="barApply-played" data-i18n="barApply">Apply</button>
+        </div>
+        <div class="bar-style-row bar-style-row-loaded">
+            <span class="control-label" data-i18n="barLoaded">Loaded</span>
+            <label class="bar-style-preview-btn" for="barUpload-loaded" title="Upload" data-i18n-title="barUpload"><img class="bar-style-preview" id="barPreview-loaded" src="./assets/night-sky.gif" alt=""></label>
+            <div class="bar-style-actions">
+                <label class="bar-style-btn bar-style-icon-btn" for="barUpload-loaded" title="Upload" aria-label="Upload" data-i18n-title="barUpload" data-i18n-aria-label="barUpload">
+                    <svg class="bar-style-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 10.5V2.5M4.5 6 8 2.5 11.5 6M2.5 13.5h11"/></svg>
+                    <input type="file" id="barUpload-loaded" accept="image/*" hidden>
+                </label>
+                <button class="bar-style-btn bar-style-icon-btn bar-style-hide" id="barHide-loaded" aria-pressed="false" title="Hide" aria-label="Hide" data-i18n-title="barHide" data-i18n-aria-label="barHide">
+                    <svg class="bar-style-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5 13.5 2.5"/></svg>
+                </button>
+                <button class="bar-style-btn bar-style-icon-btn" id="barGradientBtn-loaded" aria-expanded="false" title="Gradient" aria-label="Gradient" data-i18n-title="barGradient" data-i18n-aria-label="barGradient">
+                    <svg class="bar-style-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.5"/><path class="bar-style-icon-fill" d="M8 2.5a5.5 5.5 0 0 1 0 11Z"/></svg>
+                </button>
+                <button class="bar-style-btn bar-style-icon-btn" id="barReset-loaded" title="Reset" aria-label="Reset" data-i18n-title="barReset" data-i18n-aria-label="barReset">
+                    <svg class="bar-style-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8a5 5 0 1 0 1.46-3.54M3 2.5v2.75h2.75"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="bar-style-gradient" id="barGradientPanel-loaded" hidden>
+            <input type="color" class="bar-style-color" id="barColorA-loaded" aria-label="Gradient start colour" data-i18n-aria-label="barColorStart">
+            <input type="color" class="bar-style-color" id="barColorB-loaded" aria-label="Gradient end colour" data-i18n-aria-label="barColorEnd">
+            <button class="bar-style-btn bar-style-apply" id="barApply-loaded" data-i18n="barApply">Apply</button>
         </div>
     </div>
     <div class="support-button-container">

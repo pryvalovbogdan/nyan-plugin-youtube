@@ -9,6 +9,7 @@ import {
   YT_SELECTORS,
   debugLog,
 } from '../consts.js';
+import { resolveBarSrc } from '../utils/barThemes.js';
 import { resolveCatStyles } from '../utils/catStyles.js';
 import { detectBrowserLanguage, getTranslation } from '../utils/i18n.js';
 
@@ -159,6 +160,40 @@ export function applyCustomCat(dataUrl) {
   updateActiveCatElements(currentScrubberSrc);
 }
 
+// User-chosen bar images from chrome.storage.local: data URLs (upload/gradient)
+// or `asset:` theme references; null = default rainbow / night sky.
+let customBarSrc = { played: null, loaded: null };
+
+const DEFAULT_BAR_ASSETS = { played: ASSETS.RAINBOW, loaded: ASSETS.NIGHT_SKY };
+const PLAYED_BAR_SELECTOR = [PLUGIN_CLASSES.RAINBOW, PLUGIN_CLASSES.MAIN_RAINBOW, PLUGIN_CLASSES.MAIN_RAINBOW_WATCHED]
+  .map(c => `img.${c}`)
+  .join(', ');
+const LOADED_BAR_SELECTOR = `img.${PLUGIN_CLASSES.NIGHT_SKY}`;
+
+export function setCustomBars(bars) {
+  customBarSrc = { played: bars?.played || null, loaded: bars?.loaded || null };
+}
+
+export const getBarSrc = kind => resolveBarSrc(customBarSrc[kind], url) || url + DEFAULT_BAR_ASSETS[kind];
+
+export function updateActiveBarElements(root = document) {
+  const played = getBarSrc('played');
+  const loaded = getBarSrc('loaded');
+
+  root.querySelectorAll(PLAYED_BAR_SELECTOR).forEach(img => (img.src = played));
+  root.querySelectorAll(LOADED_BAR_SELECTOR).forEach(img => (img.src = loaded));
+}
+
+// storage.onChanged handler; returns whether the change was a bar update.
+export function applyCustomBarsChange(changes, area) {
+  if (area !== 'local' || !changes[STORAGE_KEYS.CUSTOM_BARS]) return false;
+
+  setCustomBars(changes[STORAGE_KEYS.CUSTOM_BARS].newValue);
+  updateActiveBarElements();
+
+  return true;
+}
+
 const BAR_VISIBILITY_CLASSES = {
   [STORAGE_KEYS.HIDE_RAINBOW]: PLUGIN_CLASSES.HIDE_RAINBOW,
   [STORAGE_KEYS.HIDE_NIGHT_SKY]: PLUGIN_CLASSES.HIDE_NIGHT_SKY,
@@ -182,7 +217,7 @@ export function toggleToolBars(parent = document, isChapter = false) {
 
     const img = document.createElement('img');
 
-    img.src = url + ASSETS.RAINBOW;
+    img.src = getBarSrc('played');
     img.className = PLUGIN_CLASSES.RAINBOW;
     item.append(img);
   });
@@ -192,7 +227,7 @@ export function toggleToolBars(parent = document, isChapter = false) {
 
     const img = document.createElement('img');
 
-    img.src = url + ASSETS.NIGHT_SKY;
+    img.src = getBarSrc('loaded');
     img.className = PLUGIN_CLASSES.NIGHT_SKY;
 
     if (isChapter) img.style.left = '-7px';
@@ -264,7 +299,7 @@ export const togglePreview = () => {
 
     const rainbow = document.createElement('img');
 
-    rainbow.src = url + ASSETS.RAINBOW;
+    rainbow.src = getBarSrc('played');
     rainbow.className = PLUGIN_CLASSES.MAIN_RAINBOW;
     rainbow.style.cssText = 'width:100%;height:16px;top:-6px';
     item.append(rainbow);
@@ -288,7 +323,7 @@ export const togglePreview = () => {
 
     const sky = document.createElement('img');
 
-    sky.src = url + ASSETS.NIGHT_SKY;
+    sky.src = getBarSrc('loaded');
     sky.className = PLUGIN_CLASSES.NIGHT_SKY;
     sky.style.cssText = 'height:10px;top:-4px';
     item.append(sky);
@@ -304,14 +339,14 @@ export function addYoutubeMusicObserver(player) {
 
   const rainbow = document.createElement('img');
 
-  rainbow.src = url + ASSETS.RAINBOW;
+  rainbow.src = getBarSrc('played');
   rainbow.className = PLUGIN_CLASSES.MAIN_RAINBOW;
   rainbow.style.cssText = 'width:100%;height:16px;top:-6px';
   progressbarPlayed.append(rainbow);
 
   const sky = document.createElement('img');
 
-  sky.src = url + ASSETS.NIGHT_SKY;
+  sky.src = getBarSrc('loaded');
   sky.className = PLUGIN_CLASSES.NIGHT_SKY;
   sky.style.cssText = 'height:10px;top:-4px';
   progressbarLoaded.append(sky);

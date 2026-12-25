@@ -18,7 +18,12 @@ export const STORAGE_KEYS = {
   CUSTOM_USER_CAT: 'customUserCat',
   HIDE_RAINBOW: 'hideRainbow',
   HIDE_NIGHT_SKY: 'hideNightSky',
+  CUSTOM_BARS: 'customBars',
+  CUSTOM_BAR_GRADIENTS: 'customBarGradients',
 };
+
+// Progress bar parts users can restyle: played (rainbow) and loaded (night sky).
+export const BAR_KINDS = ['played', 'loaded'];
 
 export const CUSTOM_CAT_SENTINEL = '__custom__';
 
@@ -53,8 +58,6 @@ export const POPUP_IDS = {
   THEME_CHECKBOX: 'themeCheckbox',
   LANGUAGE_SELECT: 'languageSelect',
   UPLOAD_ERROR: 'uploadError',
-  HIDE_RAINBOW_CHECKBOX: 'hideRainbowCheckbox',
-  HIDE_NIGHT_SKY_CHECKBOX: 'hideNightSkyCheckbox',
 };
 
 // Maximum size for user-uploaded custom cat images (4 MB).

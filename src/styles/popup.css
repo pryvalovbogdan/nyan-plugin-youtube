@@ -880,11 +880,16 @@ body.light-theme
   color: #8a1f1f;
 }
 
-.bar-visibility-controls {
-  display: flex;
+/* Compact strip on the page: one button per bar opens the full controls. */
+.bar-style-summary {
+  display: grid;
   flex-shrink: 0;
-  flex-direction: column;
-  gap: 4px;
+  grid-template-columns: auto minmax(
+      24px,
+      1fr
+    );
+  align-items: center;
+  gap: 6px;
   margin: 6px 4px 4px;
   padding: 10px;
   background: var(--tile-bg);
@@ -893,33 +898,297 @@ body.light-theme
   border-radius: 10px;
 }
 
-.bar-visibility-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+.bar-style-summary
+  > .controls-section-title {
+  grid-column: 1 / -1;
 }
 
-.bar-visibility-row {
-  display: flex;
+/* Subgrid keeps both labels in one column so the previews line up. */
+.bar-style-open {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
+  padding: 2px;
+  margin: -2px;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: none;
+  border-radius: 8px;
   cursor: pointer;
 }
 
-.bar-visibility-row
+.bar-style-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgb(
+    0 0 0 / 35%
+  );
+}
+
+.bar-style-backdrop[hidden],
+.bar-style-controls[hidden] {
+  display: none;
+}
+
+/* Floating panel over the popup; JS sets left/width/top to sit on the strip while
+   staying inside the viewport (see panelTop).
+   One grid for both bars: labels share a column so the previews line up and
+   every language fits label + preview + 4 icons on a single line. */
+.bar-style-controls {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  max-height: calc(
+    100vh - 16px
+  );
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns:
+    auto minmax(24px, 1fr)
+    auto;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  background: var(--tile-bg);
+  border: 1px solid
+    var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px
+    var(--shadow-color);
+}
+
+.bar-style-header,
+.bar-style-gradient {
+  grid-column: 1 / -1;
+}
+
+.bar-style-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Theme presets: each chip previews its played bar over its loaded bar. */
+.bar-themes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(
+    5,
+    minmax(0, 1fr)
+  );
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.bar-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 2px;
+  background: var(--bg-color);
+  border: 1px solid
+    var(--border-color);
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.bar-theme img {
+  display: block;
+  width: 100%;
+  height: 7px;
+  object-fit: fill;
+  border-radius: 2px;
+  image-rendering: pixelated;
+}
+
+.bar-theme:hover,
+.bar-theme:focus-visible {
+  border-color: var(
+    --accent-color
+  );
+}
+
+.bar-theme[aria-pressed='true'] {
+  border-color: var(
+    --accent-color
+  );
+  box-shadow: 0 0 0 1px
+    var(--accent-color);
+}
+
+.bar-style-row {
+  display: contents;
+}
+
+.bar-style-row
   .control-label {
   max-width: none;
 }
 
-.bar-visibility-checkbox {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  accent-color: var(
+.bar-style-preview-btn {
+  display: flex;
+  min-width: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+
+.bar-style-preview-btn:hover {
+  box-shadow: 0 0 0 1px
+    var(--accent-color);
+}
+
+.bar-style-preview {
+  width: 100%;
+  min-width: 0;
+  height: 12px;
+  object-fit: fill;
+  border-radius: 6px;
+  background: var(
+    --border-color
+  );
+}
+
+.bar-style-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.bar-style-btn {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-color);
+  opacity: 0.7;
+  background: none;
+  border: 1px solid
+    var(--border-color);
+  border-radius: 4px;
+  padding: 2px 6px;
+  cursor: pointer;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
+}
+
+.bar-style-btn:hover,
+.bar-style-btn:focus-within {
+  opacity: 1;
+  border-color: var(
+    --text-color
+  );
+}
+
+.bar-style-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--accent-color);
+  opacity: 1;
+  background: var(--tile-bg);
+  box-shadow: 0 1px 2px
+    var(--shadow-color);
+}
+
+.bar-style-icon-btn:hover,
+.bar-style-icon-btn:focus-within {
+  background: var(
+    --tile-bg-hover
+  );
+  border-color: var(
     --accent-color
   );
+}
+
+.bar-style-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bar-style-icon-fill {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.bar-style-hide[aria-pressed='true'] {
+  color: var(--bg-color);
+  background: var(
+    --accent-color
+  );
+  border-color: var(
+    --accent-color
+  );
+}
+
+/* Hidden bar: dim its preview so the row shows the current state at a glance. */
+.bar-style-row:has(
+    .bar-style-hide[aria-pressed='true']
+  )
+  .bar-style-preview {
+  opacity: 0.3;
+}
+
+.bar-style-gradient {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.bar-style-gradient[hidden] {
+  display: none;
+}
+
+.bar-style-color {
+  width: 28px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid
+    var(--border-color);
+  border-radius: 4px;
+  background: none;
   cursor: pointer;
+}
+
+.bar-style-apply {
+  color: var(--accent-color);
+  border-color: var(
+    --accent-color
+  );
+}
+
+.bar-style-open:hover
+  .bar-style-thumb,
+.bar-style-open:focus-visible
+  .bar-style-thumb,
+.bar-style-open[aria-expanded='true']
+  .bar-style-thumb {
+  box-shadow: 0 0 0 1px
+    var(--accent-color);
+}
+
+/* The bar the user clicked to open the panel. */
+.bar-style-controls[data-kind='played']
+  .bar-style-row-played
+  .control-label,
+.bar-style-controls[data-kind='loaded']
+  .bar-style-row-loaded
+  .control-label {
+  color: var(--accent-color);
 }
 
 /* Mobile portrait + landscape: iPhone 16 family short side is 393–440 CSS px.

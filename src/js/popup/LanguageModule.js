@@ -15,9 +15,6 @@ export class LanguageModule extends PopupModule {
     const labelHeight = document.getElementById('labelHeight');
     const labelTop = document.getElementById('labelTop');
     const resetPositionBtn = document.getElementById('resetPositionBtn');
-    const progressBarTitle = document.getElementById('progressBarTitle');
-    const labelHideRainbow = document.getElementById('labelHideRainbow');
-    const labelHideNightSky = document.getElementById('labelHideNightSky');
 
     if (title) title.textContent = t.title;
 
@@ -37,18 +34,16 @@ export class LanguageModule extends PopupModule {
 
     if (resetPositionBtn) resetPositionBtn.textContent = t.resetPosition;
 
-    if (progressBarTitle) progressBarTitle.textContent = t.progressBar;
-
-    if (labelHideRainbow) labelHideRainbow.textContent = t.hideRainbow;
-
-    if (labelHideNightSky) labelHideNightSky.textContent = t.hideNightSky;
-
     document.querySelectorAll('[data-i18n]').forEach(el => {
       if (t[el.dataset.i18n]) el.textContent = t[el.dataset.i18n];
     });
 
     document.querySelectorAll('[data-i18n-title]').forEach(el => {
       if (t[el.dataset.i18nTitle]) el.title = t[el.dataset.i18nTitle];
+    });
+
+    document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+      if (t[el.dataset.i18nAriaLabel]) el.setAttribute('aria-label', t[el.dataset.i18nAriaLabel]);
     });
   }
 

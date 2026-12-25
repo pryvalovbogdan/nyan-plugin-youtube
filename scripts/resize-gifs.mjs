@@ -25,7 +25,11 @@ const size = file => {
   return [Number(w), Number(h)];
 };
 
-for (const name of readdirSync(ASSETS_DIR).filter(f => f.endsWith('.gif'))) {
+// Bar theme strips (bar-<theme>-<kind>.gif) are already sized for the bar;
+// they come from scripts/generate-bar-themes.py.
+const isBarTheme = name => name.startsWith('bar-');
+
+for (const name of readdirSync(ASSETS_DIR).filter(f => f.endsWith('.gif') && !isBarTheme(f))) {
   const file = join(ASSETS_DIR, name);
   const fit = OVERRIDES[name] || `${CAT_MAX}x${CAT_MAX}`;
   const [maxW, maxH] = fit.split('x').map(Number);

@@ -1,12 +1,4 @@
-import {
-  ACTIONS,
-  ASSETS,
-  CUSTOM_CAT_SENTINEL,
-  PLUGIN_CLASSES,
-  PLUGIN_IDS,
-  STORAGE_KEYS,
-  YT_SELECTORS,
-} from './consts.js';
+import { ACTIONS, CUSTOM_CAT_SENTINEL, PLUGIN_CLASSES, PLUGIN_IDS, STORAGE_KEYS, YT_SELECTORS } from './consts.js';
 import {
   BAR_VISIBILITY_KEYS,
   activeSelectors,
@@ -16,7 +8,9 @@ import {
   applyBannerTranslation,
   applyBarVisibility,
   applyCustomCat,
+  applyCustomBarsChange,
   findInAdded,
+  getBarSrc,
   getCurrentScrubberSrc,
   injectPromoBanner,
   isMobileSafari,
@@ -24,33 +18,44 @@ import {
   runSelectorHealthCheck,
   setCatStyleOverrides,
   setCurrentScrubberSrc,
+  setCustomBars,
   setCustomCatDataUrl,
   toggleCurrentVideo,
   togglePreview,
+  updateActiveBarElements,
   updateActiveCatElements,
   updateCatStyleOverride,
-  url,
   waitForElement,
 } from './contentScript/helpers.js';
 
-chrome.storage.local.get([STORAGE_KEYS.CUSTOM_USER_CAT, STORAGE_KEYS.CAT_STYLE_OVERRIDES], localResult => {
-  if (localResult[STORAGE_KEYS.CAT_STYLE_OVERRIDES]) {
-    setCatStyleOverrides(localResult[STORAGE_KEYS.CAT_STYLE_OVERRIDES]);
-  }
+chrome.storage.local.get(
+  [STORAGE_KEYS.CUSTOM_USER_CAT, STORAGE_KEYS.CAT_STYLE_OVERRIDES, STORAGE_KEYS.CUSTOM_BARS],
+  localResult => {
+    setCustomBars(localResult[STORAGE_KEYS.CUSTOM_BARS]);
+    // Bars injected before this async read used the defaults.
+    updateActiveBarElements();
 
-  chrome.storage.sync.get([STORAGE_KEYS.SELECTED_CAT], syncResult => {
-    const saved = syncResult[STORAGE_KEYS.SELECTED_CAT];
-
-    if (saved === CUSTOM_CAT_SENTINEL && localResult.customUserCat) {
-      applyCustomCat(localResult.customUserCat);
-    } else if (saved && saved !== CUSTOM_CAT_SENTINEL) {
-      setCurrentScrubberSrc(saved);
-      updateActiveCatElements(saved);
+    if (localResult[STORAGE_KEYS.CAT_STYLE_OVERRIDES]) {
+      setCatStyleOverrides(localResult[STORAGE_KEYS.CAT_STYLE_OVERRIDES]);
     }
-  });
-});
+
+    chrome.storage.sync.get([STORAGE_KEYS.SELECTED_CAT], syncResult => {
+      const saved = syncResult[STORAGE_KEYS.SELECTED_CAT];
+
+      if (saved === CUSTOM_CAT_SENTINEL && localResult.customUserCat) {
+        applyCustomCat(localResult.customUserCat);
+      } else if (saved && saved !== CUSTOM_CAT_SENTINEL) {
+        setCurrentScrubberSrc(saved);
+        updateActiveCatElements(saved);
+      }
+    });
+  },
+);
 
 chrome.storage.sync.get(BAR_VISIBILITY_KEYS, applyBarVisibility);
+
+// Bar images live in local storage (data URLs are too big for sync).
+chrome.storage.onChanged.addListener(applyCustomBarsChange);
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'sync') return;
@@ -165,7 +170,7 @@ if (isMobileSafari) {
           item.style.setProperty('background', 'transparent', 'important');
           const img = document.createElement('img');
 
-          img.src = url + ASSETS.RAINBOW;
+          img.src = getBarSrc('played');
           img.className = PLUGIN_CLASSES.RAINBOW;
 
           item.parentNode
@@ -185,7 +190,7 @@ if (isMobileSafari) {
             item.style.setProperty('background', 'transparent', 'important');
             const img = document.createElement('img');
 
-            img.src = url + ASSETS.RAINBOW;
+            img.src = getBarSrc('played');
             img.className = PLUGIN_CLASSES.RAINBOW;
             img.style.setProperty('min-width', 'auto', 'important');
             item.append(img);
@@ -228,7 +233,7 @@ if (isMobileSafari) {
 
     const img = document.createElement('img');
 
-    img.src = url + ASSETS.RAINBOW;
+    img.src = getBarSrc('played');
     img.className = PLUGIN_CLASSES.MAIN_RAINBOW_WATCHED;
     img.style.cssText = 'height:12px;top:0px;position:absolute;width:100%';
     item.style.position = 'relative';
@@ -250,7 +255,7 @@ if (isMobileSafari) {
 
     const img = document.createElement('img');
 
-    img.src = url + ASSETS.RAINBOW;
+    img.src = getBarSrc('played');
     img.className = PLUGIN_CLASSES.MAIN_RAINBOW;
     item.append(img);
   };

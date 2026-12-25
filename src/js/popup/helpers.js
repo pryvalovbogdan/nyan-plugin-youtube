@@ -1,4 +1,13 @@
-import { ACTIONS, CUSTOM_CAT_SENTINEL, STORAGE_KEYS, YOUTUBE_URL_PATTERNS, catsData, debugLog } from '../consts.js';
+import {
+  ACTIONS,
+  CUSTOM_CAT_SENTINEL,
+  POPUP_IDS,
+  STORAGE_KEYS,
+  YOUTUBE_URL_PATTERNS,
+  catsData,
+  debugLog,
+} from '../consts.js';
+import { detectBrowserLanguage, getTranslation } from '../utils/i18n.js';
 
 export const customCatStyles = { height: 28, top: -13 };
 export const catStyleOverrides = {};
@@ -122,5 +131,26 @@ export function resetCatStyle(catSrc) {
         if (chrome.runtime.lastError) debugLog(`Tab ${tab.id} busy or not ready yet.`);
       });
     });
+  });
+}
+
+// Shows a translated upload error for 4s, placed just above `anchor`
+// (defaults to the cat grid) so it appears next to the control that failed.
+export function showUploadError(messageKey, anchor = document.getElementById(POPUP_IDS.CAT_GRID)) {
+  chrome.storage.sync.get([STORAGE_KEYS.LANGUAGE], prefs => {
+    const lang = prefs[STORAGE_KEYS.LANGUAGE] || detectBrowserLanguage();
+    const t = getTranslation(lang);
+    let errorEl = document.getElementById(POPUP_IDS.UPLOAD_ERROR);
+
+    if (!errorEl) {
+      errorEl = document.createElement('div');
+      errorEl.id = POPUP_IDS.UPLOAD_ERROR;
+      errorEl.className = 'upload-error';
+    }
+
+    anchor?.before(errorEl);
+    errorEl.textContent = t[messageKey];
+    errorEl.style.display = 'block';
+    setTimeout(() => (errorEl.style.display = 'none'), 4000);
   });
 }
