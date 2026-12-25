@@ -1,7 +1,8 @@
 import {
   ACTIONS,
-  ASSETS,
+  BAR_THEMES,
   CUSTOM_CAT_SENTINEL,
+  DEFAULT_BAR_THEME,
   MOBILE_SELECTORS,
   PLUGIN_CLASSES,
   PLUGIN_IDS,
@@ -9,6 +10,7 @@ import {
   YT_SELECTORS,
   debugLog,
 } from '../consts.js';
+import { count, track } from './perfStats.js';
 import { resolveCatStyles } from '../utils/catStyles.js';
 import { detectBrowserLanguage, getTranslation } from '../utils/i18n.js';
 
@@ -28,6 +30,28 @@ export const activeSelectors = isMobileSafari
 let currentScrubberSrc = 'catty.gif';
 let customCatDataUrl = null;
 let catStyleOverrides = {};
+let barTheme = BAR_THEMES[DEFAULT_BAR_THEME];
+
+export const barAssetUrl = kind => url + barTheme[kind];
+
+export const getBarThemeCat = name => (BAR_THEMES[name] || BAR_THEMES[DEFAULT_BAR_THEME]).cat;
+
+// Swap the images already on the page by their exact src, so every bar variant
+// (player, chapters, hover preview, feed thumbnails, Music) follows the theme.
+export function setBarTheme(name) {
+  const next = BAR_THEMES[name] || BAR_THEMES[DEFAULT_BAR_THEME];
+
+  if (next === barTheme) return;
+
+  const prev = barTheme;
+
+  barTheme = next;
+  ['rainbow', 'nightSky'].forEach(kind => {
+    document.querySelectorAll(`img[src="${url + prev[kind]}"]`).forEach(img => {
+      img.src = url + next[kind];
+    });
+  });
+}
 
 export const getCurrentScrubberSrc = () => currentScrubberSrc;
 
@@ -70,9 +94,10 @@ export function waitForElement(selector, callback) {
     return;
   }
 
-  let count = 0;
+  let ticks = 0;
 
   const id = setInterval(() => {
+    count('waitForElement.tick');
     const found = document.querySelector(selector);
 
     if (found) {
@@ -82,7 +107,7 @@ export function waitForElement(selector, callback) {
       return;
     }
 
-    if (++count >= MAX_ITERATIONS) {
+    if (++ticks >= MAX_ITERATIONS) {
       clearInterval(id);
     }
   }, 500);
@@ -92,24 +117,73 @@ export function waitForElement(selector, callback) {
 // Sub-frame delay, no user-visible difference. YouTube mutates `#content` and
 // `<body>` dozens of times per scroll tick — without this, the callback's
 // querySelectorAll sweep runs each time.
-export function rafCoalesce(fn) {
-  let queued = false;
-  let lastMutations = null;
+//
+// Mutation records from every batch in the frame are accumulated, so callbacks
+// that inspect `addedNodes` never miss nodes from an earlier batch.
+//
+// `name` labels the debug-only perf counters (perfStats.js).
+export function rafCoalesce(fn, name = 'anon') {
+  let pending = null;
+  const flush = track(`${name}.flush`, fn);
 
   return mutations => {
-    lastMutations = mutations;
+    count(`${name}.raw`);
+    count(`${name}.records`, mutations ? mutations.length : 0);
 
-    if (queued) return;
+    if (pending) {
+      if (mutations) pending.push(...mutations);
 
-    queued = true;
+      return;
+    }
+
+    pending = mutations ? Array.from(mutations) : [];
     requestAnimationFrame(() => {
-      queued = false;
-      const m = lastMutations;
+      const m = pending;
 
-      lastMutations = null;
-      fn(m);
+      pending = null;
+      flush(m);
     });
   };
+}
+
+export function findInAdded(roots, selector) {
+  const found = [];
+
+  for (const root of roots) {
+    if (root.matches(selector)) found.push(root);
+
+    root.querySelectorAll(selector).forEach(el => found.push(el));
+  }
+
+  return found;
+}
+
+// Classes on the <img> elements this extension inserts. Our own insertions
+// land inside observed subtrees and would otherwise re-trigger a full pass.
+const OWN_IMG_CLASSES = [
+  PLUGIN_CLASSES.CAT_RUNNING,
+  PLUGIN_CLASSES.RAINBOW,
+  PLUGIN_CLASSES.NIGHT_SKY,
+  PLUGIN_CLASSES.MAIN_RAINBOW,
+  PLUGIN_CLASSES.MAIN_RAINBOW_WATCHED,
+];
+
+const isOwnImg = node => node.tagName === 'IMG' && OWN_IMG_CLASSES.some(c => node.classList.contains(c));
+
+// Element nodes added by `mutations`, minus our own <img>s and nodes already
+// detached again within the same frame (YouTube adds and removes a lot).
+export function addedElements(mutations) {
+  const elements = [];
+
+  if (!mutations) return elements;
+
+  for (const m of mutations) {
+    for (const node of m.addedNodes) {
+      if (node.nodeType === Node.ELEMENT_NODE && node.isConnected && !isOwnImg(node)) elements.push(node);
+    }
+  }
+
+  return elements;
 }
 
 export function updateActiveCatElements(srcName) {
@@ -145,13 +219,15 @@ export function applyBarVisibility(settings) {
 
 export function toggleToolBars(parent = document, isChapter = false) {
   parent.querySelectorAll(activeSelectors.PLAY_PROGRESS).forEach(item => {
+    item.classList.add(PLUGIN_CLASSES.RAINBOW_HOST);
+
     if (item.querySelector(`.${PLUGIN_CLASSES.RAINBOW}`)) return;
 
     if (isMobileSafari) item.style.setProperty('background', 'transparent', 'important');
 
     const img = document.createElement('img');
 
-    img.src = url + ASSETS.RAINBOW;
+    img.src = barAssetUrl('rainbow');
     img.className = PLUGIN_CLASSES.RAINBOW;
     item.append(img);
   });
@@ -161,7 +237,7 @@ export function toggleToolBars(parent = document, isChapter = false) {
 
     const img = document.createElement('img');
 
-    img.src = url + ASSETS.NIGHT_SKY;
+    img.src = barAssetUrl('nightSky');
     img.className = PLUGIN_CLASSES.NIGHT_SKY;
 
     if (isChapter) img.style.left = '-7px';
@@ -209,20 +285,24 @@ export function addObserver(node, config = { attributes: false, childList: true,
 
   observedNodes.add(node);
 
-  const observer = new MutationObserver(() => toggleToolBars(node, true));
+  const observer = new MutationObserver(rafCoalesce(() => toggleToolBars(node, true), 'chapter'));
+
+  count('observersActive');
 
   observer.observe(node, config);
 }
 
-export const togglePreview = () => {
-  const dot = document.querySelector(YT_SELECTORS.HOVER_PLAYHEAD_DOT);
+// `root` scopes the lookups to one preview player (inline feed preview, Shorts)
+// instead of sweeping the whole document on every flush.
+export const togglePreview = (root = document) => {
+  root.querySelectorAll(YT_SELECTORS.HOVER_PLAYHEAD_DOT).forEach(dot => {
+    if (dot.classList.contains(PLUGIN_CLASSES.DOT_HIDDEN)) return;
 
-  if (dot && !dot.classList.contains(PLUGIN_CLASSES.DOT_HIDDEN)) {
     dot.style.display = 'none';
     dot.classList.add(PLUGIN_CLASSES.DOT_HIDDEN);
-  }
+  });
 
-  document.querySelectorAll(YT_SELECTORS.HOVER_PROGRESS_PLAYED).forEach(item => {
+  root.querySelectorAll(YT_SELECTORS.HOVER_PROGRESS_PLAYED).forEach(item => {
     if (
       item.querySelector(`.${PLUGIN_CLASSES.MAIN_RAINBOW}`) ||
       item.classList.contains(PLUGIN_CLASSES.SCRUBBER_ATTACHED)
@@ -233,7 +313,7 @@ export const togglePreview = () => {
 
     const rainbow = document.createElement('img');
 
-    rainbow.src = url + ASSETS.RAINBOW;
+    rainbow.src = barAssetUrl('rainbow');
     rainbow.className = PLUGIN_CLASSES.MAIN_RAINBOW;
     rainbow.style.cssText = 'width:100%;height:16px;top:-6px';
     item.append(rainbow);
@@ -252,12 +332,12 @@ export const togglePreview = () => {
     item.append(cat);
   });
 
-  document.querySelectorAll(YT_SELECTORS.HOVER_PROGRESS_LOADED).forEach(item => {
+  root.querySelectorAll(YT_SELECTORS.HOVER_PROGRESS_LOADED).forEach(item => {
     if (item.querySelector(`.${PLUGIN_CLASSES.NIGHT_SKY}`)) return;
 
     const sky = document.createElement('img');
 
-    sky.src = url + ASSETS.NIGHT_SKY;
+    sky.src = barAssetUrl('nightSky');
     sky.className = PLUGIN_CLASSES.NIGHT_SKY;
     sky.style.cssText = 'height:10px;top:-4px';
     item.append(sky);
@@ -273,14 +353,14 @@ export function addYoutubeMusicObserver(player) {
 
   const rainbow = document.createElement('img');
 
-  rainbow.src = url + ASSETS.RAINBOW;
+  rainbow.src = barAssetUrl('rainbow');
   rainbow.className = PLUGIN_CLASSES.MAIN_RAINBOW;
   rainbow.style.cssText = 'width:100%;height:16px;top:-6px';
   progressbarPlayed.append(rainbow);
 
   const sky = document.createElement('img');
 
-  sky.src = url + ASSETS.NIGHT_SKY;
+  sky.src = barAssetUrl('nightSky');
   sky.className = PLUGIN_CLASSES.NIGHT_SKY;
   sky.style.cssText = 'height:10px;top:-4px';
   progressbarLoaded.append(sky);
@@ -324,65 +404,118 @@ export function runSelectorHealthCheck() {
 export function applyBannerTranslation(banner, lang) {
   const t = getTranslation(lang);
   const textEl = banner.querySelector('.nyan-promo-text');
-  const openBtn = banner.querySelector(`#${PLUGIN_IDS.PROMO_OPEN_BTN}`);
-  const closeBtn = banner.querySelector(`#${PLUGIN_IDS.PROMO_CLOSE_BTN}`);
+  const openBtn = banner.querySelector('.nyan-promo-btn');
+  const closeBtn = banner.querySelector('.nyan-promo-close');
 
-  if (textEl) textEl.innerHTML = t.bannerText;
+  if (textEl) textEl.innerHTML = t[banner.dataset.textKey];
 
-  if (openBtn) openBtn.textContent = t.bannerBtn;
+  if (openBtn) openBtn.textContent = t[banner.dataset.btnKey];
 
   if (closeBtn) closeBtn.title = t.bannerClose;
 }
 
-export function injectPromoBanner() {
-  if (document.getElementById(PLUGIN_IDS.PROMO_BANNER)) {
-    return;
+// Switch the open tab to the winter look right away, then open the popup once the
+// choice is saved so it shows the Winter theme and the penguin already selected.
+function tryWinterTheme() {
+  const cat = getBarThemeCat('winter');
+
+  chrome.storage.sync.set({ [STORAGE_KEYS.BAR_THEME]: 'winter', [STORAGE_KEYS.SELECTED_CAT]: cat }, () => {
+    chrome.runtime.sendMessage({ action: ACTIONS.OPEN_POPUP });
+  });
+  setBarTheme('winter');
+  customCatDataUrl = null;
+  currentScrubberSrc = cat;
+  updateActiveCatElements(cat);
+}
+
+// Independent banners, each remembered under its own key until the user closes
+// it or presses its button. Pending ones stack in this order.
+export const BANNERS = [
+  {
+    id: PLUGIN_IDS.PROMO_BANNER_WINTER,
+    storageKey: STORAGE_KEYS.WINTER_BANNER_DISMISSED,
+    textKey: 'winterBannerText',
+    btnKey: 'winterBannerBtn',
+    className: PLUGIN_CLASSES.PROMO_BANNER_WINTER,
+    dismissOnAction: true,
+    onAction: tryWinterTheme,
+  },
+];
+
+export const pendingBanners = prefs => BANNERS.filter(b => !prefs[b.storageKey]);
+
+export const getPromoBanners = () => document.querySelectorAll(`.${PLUGIN_CLASSES.PROMO_BANNER}`);
+
+function getBannerStack() {
+  let stack = document.querySelector(`.${PLUGIN_CLASSES.PROMO_STACK}`);
+
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.className = PLUGIN_CLASSES.PROMO_STACK;
+    document.body.prepend(stack);
   }
 
-  chrome.storage.sync.get([STORAGE_KEYS.BANNER_DISMISSED], result => {
-    if (result[STORAGE_KEYS.BANNER_DISMISSED]) {
-      return;
-    }
+  return stack;
+}
 
-    const targetContainer = document.body;
+function createBanner(config, isLight, lang) {
+  const banner = document.createElement('div');
 
-    if (!targetContainer) {
-      return;
-    }
+  banner.id = config.id;
+  banner.className = PLUGIN_CLASSES.PROMO_BANNER;
+  banner.dataset.textKey = config.textKey;
+  banner.dataset.btnKey = config.btnKey;
 
-    const banner = document.createElement('div');
+  if (config.className) banner.classList.add(config.className);
 
-    banner.id = PLUGIN_IDS.PROMO_BANNER;
-    banner.className = PLUGIN_CLASSES.PROMO_BANNER;
+  banner.classList.toggle(PLUGIN_CLASSES.LIGHT_THEME, isLight);
 
-    banner.innerHTML = `
+  banner.innerHTML = `
             <div class="nyan-promo-text"></div>
             <div class="nyan-promo-actions">
-                <button class="nyan-promo-btn" id="${PLUGIN_IDS.PROMO_OPEN_BTN}"></button>
-                <button class="nyan-promo-close" id="${PLUGIN_IDS.PROMO_CLOSE_BTN}">&times;</button>
+                <button class="nyan-promo-btn"></button>
+                <button class="nyan-promo-close">&times;</button>
             </div>
         `;
 
-    targetContainer.prepend(banner);
+  applyBannerTranslation(banner, lang);
 
-    chrome.storage.sync.get([STORAGE_KEYS.THEME, STORAGE_KEYS.LANGUAGE], prefs => {
-      const savedTheme = prefs[STORAGE_KEYS.THEME];
-      const isLight = savedTheme ? savedTheme === 'light' : window.matchMedia('(prefers-color-scheme: light)').matches;
+  const dismiss = () => {
+    const stack = banner.parentElement;
 
-      banner.classList.toggle(PLUGIN_CLASSES.LIGHT_THEME, isLight);
+    banner.remove();
 
-      const lang = prefs[STORAGE_KEYS.LANGUAGE] || detectBrowserLanguage();
+    if (stack && !stack.children.length) stack.remove();
 
-      applyBannerTranslation(banner, lang);
-    });
+    chrome.storage.sync.set({ [config.storageKey]: true });
+  };
 
-    document.getElementById(PLUGIN_IDS.PROMO_OPEN_BTN).addEventListener('click', () => {
-      chrome.runtime.sendMessage({ action: ACTIONS.OPEN_POPUP });
-    });
+  banner.querySelector('.nyan-promo-btn').addEventListener('click', () => {
+    config.onAction();
 
-    document.getElementById(PLUGIN_IDS.PROMO_CLOSE_BTN).addEventListener('click', () => {
-      banner.remove();
-      chrome.storage.sync.set({ [STORAGE_KEYS.BANNER_DISMISSED]: true });
-    });
+    if (config.dismissOnAction) dismiss();
+  });
+
+  banner.querySelector('.nyan-promo-close').addEventListener('click', dismiss);
+
+  return banner;
+}
+
+export function injectPromoBanner() {
+  if (!document.body) return;
+
+  const keys = [...BANNERS.map(b => b.storageKey), STORAGE_KEYS.THEME, STORAGE_KEYS.LANGUAGE];
+
+  chrome.storage.sync.get(keys, prefs => {
+    const pending = pendingBanners(prefs).filter(b => !document.getElementById(b.id));
+
+    if (!pending.length) return;
+
+    const savedTheme = prefs[STORAGE_KEYS.THEME];
+    const isLight = savedTheme ? savedTheme === 'light' : window.matchMedia('(prefers-color-scheme: light)').matches;
+    const lang = prefs[STORAGE_KEYS.LANGUAGE] || detectBrowserLanguage();
+    const stack = getBannerStack();
+
+    pending.forEach(config => stack.append(createBanner(config, isLight, lang)));
   });
 }

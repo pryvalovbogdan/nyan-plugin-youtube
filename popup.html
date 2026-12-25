@@ -19,6 +19,21 @@
         <button id="langDropdownTrigger" class="lang-dropdown-trigger">English</button>
         <div id="langDropdownMenu" class="lang-dropdown-menu"></div>
     </div>
+    <div class="bar-theme-container">
+        <span class="controls-section-title" data-i18n="barTheme">Theme</span>
+        <div class="bar-theme-options">
+            <label class="bar-theme-option">
+                <input type="radio" class="bar-theme-input" name="barTheme" value="default">
+                <img class="bar-theme-swatch" src="./assets/rainbow.png" alt="">
+                <span data-i18n="barThemeDefault">Default</span>
+            </label>
+            <label class="bar-theme-option">
+                <input type="radio" class="bar-theme-input" name="barTheme" value="winter">
+                <img class="bar-theme-swatch" src="./assets/winter-rainbow.png" alt="">
+                <span data-i18n="barThemeWinter">Winter</span>
+            </label>
+        </div>
+    </div>
     <div class="upload-bar">
         <label class="upload-button" for="gifUploader" title="Upload your own custom GIF!" data-i18n-title="uploadGifHint">
             <span class="upload-plus-icon">+</span>
@@ -64,8 +79,8 @@
     </div>
     <div class="support-button-container">
         <div class="support-button-row">
-            <a href="https://nyan-progressbar.com/en/support" target="_blank" class="support-button" id="donateBtn" title="Support the project">
-                Donate
+            <a href="https://nyan-progressbar.com/en/support" target="_blank" class="support-button" id="supportBtn" title="Support the project">
+                Support
             </a>
             <a href="https://nyan-progressbar.com/en/customizer" target="_blank" class="support-button" id="customizeBtn" title="Customize your cat">
                 Customize

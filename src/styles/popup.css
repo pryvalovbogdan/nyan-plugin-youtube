@@ -158,7 +158,10 @@ body {
   text-decoration: none;
   display: block;
   text-align: center;
-  flex: 1;
+
+  /* Grow from the label's own width so long labels (Customize, Unterstützen)
+     take more room instead of being cut off in three equal columns. */
+  flex: 1 1 auto;
   min-width: 0;
   padding: 6px 4px;
   white-space: nowrap;
@@ -969,4 +972,191 @@ body.light-theme
     padding: 11px 8px;
     border-radius: 26px;
   }
+}
+
+.bar-theme-container {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+.bar-theme-options {
+  display: flex;
+  gap: 6px;
+}
+
+.bar-theme-option {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 10px;
+  background: var(--tile-bg);
+  color: var(--text-color);
+  border: 1px solid
+    var(--border-color);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.bar-theme-option:hover {
+  border-color: var(
+    --accent-color
+  );
+}
+
+.bar-theme-option.active {
+  border-color: var(
+    --accent-color
+  );
+  box-shadow: 0 0 0 1px
+    var(--accent-color);
+}
+
+.bar-theme-swatch {
+  flex-shrink: 0;
+  width: 28px;
+  height: 8px;
+  border-radius: 4px;
+  object-fit: fill;
+}
+
+/* Winter bar theme: icy palette for the popup, on top of dark or light mode. */
+body.winter-theme {
+  --bg-color: #0d1b33;
+  --tile-bg: #142a4d;
+  --tile-bg-hover: #1b3762;
+  --border-color: #23426f;
+  --text-color: #e6f2ff;
+  --accent-color: #9fd8ff;
+  --scroll-track: #102240;
+  --scroll-thumb: #2a4c7d;
+  --scroll-thumb-hover: #3a6299;
+  --toggle-bg: #2a4c7d;
+  --text-main: #f2f8ff;
+  --shadow-1: #0a2a5c;
+  --shadow-2: #2f6fd1;
+  --shadow-3: #5fb0f2;
+  --shadow-4: #b8e4ff;
+  --shadow-5: #6a4fc7;
+}
+
+body.winter-theme.light-theme {
+  --bg-color: #eaf4ff;
+  --tile-bg: #fff;
+  --tile-bg-hover: #dcecff;
+  --border-color: #b9d6f5;
+  --text-color: #12305a;
+  --accent-color: #2f8de4;
+  --scroll-track: #dbeafb;
+  --scroll-thumb: #a9c9ee;
+  --scroll-thumb-hover: #8bb5e6;
+  --toggle-bg: #a9c9ee;
+  --text-main: #12305a;
+  --shadow-1: #b9d6f5;
+  --shadow-2: #5fa8ee;
+  --shadow-3: #8cc7f7;
+  --shadow-4: #d4ecff;
+  --shadow-5: #6a4fc7;
+}
+
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snowflake {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #fff;
+  opacity: var(--opacity);
+  box-shadow: 0 0 4px
+    rgb(255 255 255 / 70%);
+  animation: snowfall
+    var(--duration) linear
+    var(--delay) infinite;
+}
+
+.snowflake-glyph {
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font-size: calc(
+    var(--size) * 2
+  );
+  line-height: 1;
+}
+
+body.winter-theme.light-theme
+  .snowflake {
+  background: #8cc7f7;
+  box-shadow: 0 0 3px
+    rgb(47 141 228 / 50%);
+}
+
+body.winter-theme.light-theme
+  .snowflake-glyph {
+  background: none;
+  box-shadow: none;
+  color: #6fb4ee;
+}
+
+@keyframes snowfall {
+  from {
+    transform: translate(
+      0,
+      0
+    );
+  }
+
+  to {
+    transform: translate(
+      var(--drift),
+      calc(100vh + 24px)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+}
+
+/* Native radio kept for keyboard and screen readers, hidden behind the pill. */
+.bar-theme-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bar-theme-option:has(
+  .bar-theme-input:focus-visible
+) {
+  outline: 2px solid
+    var(--accent-color);
+  outline-offset: 2px;
 }

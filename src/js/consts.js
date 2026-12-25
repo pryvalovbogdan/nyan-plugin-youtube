@@ -13,11 +13,12 @@ export const STORAGE_KEYS = {
   SELECTED_CAT: 'selectedCat',
   THEME: 'theme',
   LANGUAGE: 'language',
-  BANNER_DISMISSED: 'bannerDismissed',
+  WINTER_BANNER_DISMISSED: 'winterBannerDismissed',
   CAT_STYLE_OVERRIDES: 'catStyleOverrides',
   CUSTOM_USER_CAT: 'customUserCat',
   HIDE_RAINBOW: 'hideRainbow',
   HIDE_NIGHT_SKY: 'hideNightSky',
+  BAR_THEME: 'barTheme',
 };
 
 export const CUSTOM_CAT_SENTINEL = '__custom__';
@@ -25,6 +26,8 @@ export const CUSTOM_CAT_SENTINEL = '__custom__';
 export const PLUGIN_CLASSES = {
   CAT_RUNNING: 'nyan-running',
   RAINBOW: 'rainbow',
+  RAINBOW_HOST: 'nyan-rainbow-host',
+  RESUME_HOST: 'nyan-resume-host',
   NIGHT_SKY: 'night-sky',
   MAIN_RAINBOW: 'main-rainbow',
   MAIN_RAINBOW_WATCHED: 'main-rainbow-watched-segment',
@@ -33,6 +36,8 @@ export const PLUGIN_CLASSES = {
   MINI_PLAYER_ATTACHED: 'plugin-attached',
   DOT_HIDDEN: 'displayedNone',
   PROMO_BANNER: 'nyan-promo-banner',
+  PROMO_BANNER_WINTER: 'nyan-promo-winter',
+  PROMO_STACK: 'nyan-promo-stack',
   LIGHT_THEME: 'light-theme',
   CAT_GRID_ITEM: 'cat-grid-item',
   BODY: 'body',
@@ -41,9 +46,7 @@ export const PLUGIN_CLASSES = {
 };
 
 export const PLUGIN_IDS = {
-  PROMO_BANNER: 'nyanPromoBanner',
-  PROMO_OPEN_BTN: 'nyanPromoOpenBtn',
-  PROMO_CLOSE_BTN: 'nyanPromoCloseBtn',
+  PROMO_BANNER_WINTER: 'nyanPromoBannerWinter',
 };
 
 export const POPUP_IDS = {
@@ -78,12 +81,16 @@ export const YT_SELECTORS = {
   LOAD_PROGRESS: '.ytp-load-progress',
   VIDEO_PLAYER: '.html5-video-player',
   MINI_PLAYER_UI: '.ytp-miniplayer-ui',
-  RESUME_PROGRESS_BAR: '.ytd-thumbnail-overlay-resume-playback-renderer',
+  RESUME_PROGRESS_BAR:
+    '.ytd-thumbnail-overlay-resume-playback-renderer, .ytwThumbnailOverlayResumePlaybackRendererThumbnailOverlayResumePlaybackProgress',
+  RESUME_PROGRESS_BAR_YTW: '.ytwThumbnailOverlayResumePlaybackRendererThumbnailOverlayResumePlaybackProgress',
   WATCHED_PROGRESS_BAR: '.ytThumbnailOverlayProgressBarHostWatchedProgressBar',
   HOVER_PROGRESS_PLAYED: '.ytProgressBarLineProgressBarPlayed',
   HOVER_PROGRESS_LOADED: '.ytProgressBarLineProgressBarLoaded',
   HOVER_PLAYHEAD_DOT: '.ytProgressBarPlayheadProgressBarPlayheadDot',
   CONTENT: '#content',
+  APP: 'ytd-app',
+  VIDEO_PREVIEW: '#video-preview',
   PRIMARY: '#primary',
   PLAYER_CONTROLS: '#player-controls',
   MUSIC_PROGRESS_BAR: '#progress-bar',
@@ -131,10 +138,19 @@ export const ASSETS = {
   NIGHT_SKY: 'night-sky.gif',
 };
 
+// Seasonal looks for the bar. Switching theme in the popup swaps the bar images
+// on open tabs and picks the theme's cat.
+export const DEFAULT_BAR_THEME = 'default';
+export const BAR_THEMES = {
+  default: { rainbow: ASSETS.RAINBOW, nightSky: ASSETS.NIGHT_SKY, cat: 'catty.gif' },
+  winter: { rainbow: 'winter-rainbow.png', nightSky: 'winter-sky.gif', cat: 'penguin-ice-cream.gif' },
+};
+
 export const CAT_SECTIONS = [
   { id: 'cats', icon: 'orange-cat-dancing.gif', titleKey: 'sectionCats' },
   { id: 'dogs', icon: 'pug-running.gif', titleKey: 'sectionDogs' },
   { id: 'friends', icon: 'purple-bat.gif', titleKey: 'sectionFriends' },
+  { id: 'winter', icon: 'snowman-jump.gif', titleKey: 'sectionWinter' },
 ];
 
 export const catsData = {
@@ -282,5 +298,55 @@ export const catsData = {
     src: 'ramen-shark.gif',
     section: 'friends',
     styles: { height: '36px', top: '-20px', topHover: '-23px', topMusic: '-9px' },
+  },
+  'retro-coin.gif': {
+    src: 'retro-coin.gif',
+    section: 'friends',
+    styles: { height: '30px', top: '-16px', topHover: '-19px', topMusic: '-5px' },
+  },
+  'snowman-jump.gif': {
+    src: 'snowman-jump.gif',
+    section: 'winter',
+    styles: { height: '42px', top: '-23px', topHover: '-26px', topMusic: '-12px' },
+  },
+  'snowman-melting.gif': {
+    src: 'snowman-melting.gif',
+    section: 'winter',
+    styles: { height: '36px', top: '-20px', topHover: '-23px', topMusic: '-9px' },
+  },
+  'penguin-slide.gif': {
+    src: 'penguin-slide.gif',
+    section: 'winter',
+    styles: { height: '32px', top: '-18px', topHover: '-21px', topMusic: '-7px' },
+  },
+  'penguin-spin.gif': {
+    src: 'penguin-spin.gif',
+    section: 'winter',
+    styles: { height: '36px', top: '-20px', topHover: '-23px', topMusic: '-9px' },
+  },
+  'penguin-ice-cream.gif': {
+    src: 'penguin-ice-cream.gif',
+    section: 'winter',
+    styles: { height: '36px', top: '-20px', topHover: '-23px', topMusic: '-9px' },
+  },
+  'penguin-candy-cane.gif': {
+    src: 'penguin-candy-cane.gif',
+    section: 'winter',
+    styles: { height: '30px', top: '-17px', topHover: '-20px', topMusic: '-6px' },
+  },
+  'wolf-howl.gif': {
+    src: 'wolf-howl.gif',
+    section: 'winter',
+    styles: { height: '36px', top: '-20px', topHover: '-23px', topMusic: '-9px' },
+  },
+  'wolf-moonlight.gif': {
+    src: 'wolf-moonlight.gif',
+    section: 'winter',
+    styles: { height: '36px', top: '-20px', topHover: '-23px', topMusic: '-9px' },
+  },
+  'gift-box.gif': {
+    src: 'gift-box.gif',
+    section: 'winter',
+    styles: { height: '34px', top: '-19px', topHover: '-22px', topMusic: '-8px' },
   },
 };

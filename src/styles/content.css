@@ -20,9 +20,7 @@
 }
 
 html:not(.nyan-hide-rainbow)
-  .ytp-play-progress:has(
-    > .rainbow
-  ) {
+  .ytp-play-progress.nyan-rainbow-host {
   background: transparent !important;
 }
 
@@ -49,6 +47,15 @@ html:not(.nyan-hide-rainbow)
   top: -4px;
   height: 10px;
   width: inherit;
+}
+
+.nyan-resume-host {
+  position: relative;
+}
+
+html:not(.nyan-hide-rainbow)
+  .nyan-resume-host {
+  background: transparent !important;
 }
 
 .ytp-progress-list {
@@ -215,4 +222,66 @@ html:not(.nyan-hide-rainbow)
   top: 0 !important;
   left: 0 !important;
   height: 100% !important;
+}
+
+.nyan-promo-banner.nyan-promo-winter {
+  background: linear-gradient(
+    135deg,
+    #0d1b33,
+    #1b3762
+  );
+  color: #e6f2ff;
+  border-color: #3a6299;
+}
+
+.nyan-promo-banner.nyan-promo-winter
+  .nyan-promo-text
+  strong {
+  color: #b8e4ff;
+}
+
+.nyan-promo-winter
+  .nyan-promo-btn {
+  background-color: #9fd8ff;
+  color: #0d1b33;
+}
+
+.nyan-promo-winter
+  .nyan-promo-btn:hover {
+  background-color: #cdeeff;
+}
+
+.nyan-promo-banner.nyan-promo-winter.light-theme {
+  background: linear-gradient(
+    135deg,
+    #fff,
+    #dcecff
+  );
+  color: #12305a;
+  border-color: #b9d6f5;
+}
+
+.nyan-promo-banner.nyan-promo-winter.light-theme
+  .nyan-promo-text
+  strong {
+  color: #2f8de4;
+}
+
+/* Pending banners stack in one fixed column instead of overlapping. */
+.nyan-promo-stack {
+  position: fixed;
+  top: 70px;
+  left: 35px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 30px 12px 0;
+}
+
+.nyan-promo-stack
+  .nyan-promo-banner {
+  position: static;
+  margin: 0;
 }
