@@ -1,3 +1,4 @@
+import { BarThemeModule } from './popup/BarThemeModule.js';
 import { BarVisibilityModule } from './popup/BarVisibilityModule.js';
 import { CatGridModule } from './popup/CatGridModule.js';
 import { CustomCatControlsModule } from './popup/CustomCatControlsModule.js';
@@ -18,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     new CatGridModule(),
     new ThemeModule(),
     new LanguageModule(),
+    new BarThemeModule(),
     new GifUploaderModule(),
     new CustomCatControlsModule(),
     new BarVisibilityModule(),

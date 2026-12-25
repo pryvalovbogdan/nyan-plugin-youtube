@@ -1,4 +1,12 @@
-import { CAT_SECTIONS, CUSTOM_CAT_SENTINEL, PLUGIN_CLASSES, POPUP_IDS, STORAGE_KEYS, catsData } from '../consts.js';
+import {
+  BAR_THEMES,
+  CAT_SECTIONS,
+  CUSTOM_CAT_SENTINEL,
+  PLUGIN_CLASSES,
+  POPUP_IDS,
+  STORAGE_KEYS,
+  catsData,
+} from '../consts.js';
 import { detectBrowserLanguage, getTranslation } from '../utils/i18n.js';
 import { handleCatSelection } from './helpers.js';
 import { PopupModule } from './PopupModule.js';
@@ -6,6 +14,13 @@ import { PopupModule } from './PopupModule.js';
 function selectTile(tile) {
   document.querySelectorAll(`.${PLUGIN_CLASSES.CAT_GRID_ITEM}`).forEach(el => el.classList.remove('selected'));
   tile.classList.add('selected');
+}
+
+// A seasonal theme shows its own section first; otherwise the default order.
+export function orderSections(barTheme) {
+  const lead = CAT_SECTIONS.find(section => section.id === barTheme && BAR_THEMES[barTheme]);
+
+  return lead ? [lead, ...CAT_SECTIONS.filter(section => section !== lead)] : CAT_SECTIONS;
 }
 
 function createSectionHeader(section, t) {
@@ -37,7 +52,7 @@ export class CatGridModule extends PopupModule {
 
     if (!gridContainer) return;
 
-    chrome.storage.sync.get([STORAGE_KEYS.SELECTED_CAT, STORAGE_KEYS.LANGUAGE], syncResult => {
+    chrome.storage.sync.get([STORAGE_KEYS.SELECTED_CAT, STORAGE_KEYS.LANGUAGE, STORAGE_KEYS.BAR_THEME], syncResult => {
       chrome.storage.local.get([STORAGE_KEYS.CUSTOM_USER_CAT], localResult => {
         const activeSelection = syncResult[STORAGE_KEYS.SELECTED_CAT];
         const t = getTranslation(syncResult[STORAGE_KEYS.LANGUAGE] || detectBrowserLanguage());
@@ -45,7 +60,7 @@ export class CatGridModule extends PopupModule {
 
         gridContainer.replaceChildren();
 
-        CAT_SECTIONS.forEach(section => {
+        orderSections(syncResult[STORAGE_KEYS.BAR_THEME]).forEach(section => {
           const grid = document.createElement('div');
 
           grid.className = 'cat-section-grid';
@@ -53,6 +68,7 @@ export class CatGridModule extends PopupModule {
           gridContainer.append(createSectionHeader(section, t), grid);
         });
 
+        // Uploads and unsectioned cats stay with the kitties whatever the order.
         const firstGrid = sectionGrids[CAT_SECTIONS[0].id];
 
         if (localResult[STORAGE_KEYS.CUSTOM_USER_CAT]) {

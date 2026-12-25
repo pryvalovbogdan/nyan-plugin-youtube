@@ -1,12 +1,4 @@
-import {
-  ACTIONS,
-  ASSETS,
-  CUSTOM_CAT_SENTINEL,
-  PLUGIN_CLASSES,
-  PLUGIN_IDS,
-  STORAGE_KEYS,
-  YT_SELECTORS,
-} from './consts.js';
+import { ACTIONS, CUSTOM_CAT_SENTINEL, PLUGIN_CLASSES, STORAGE_KEYS, YT_SELECTORS } from './consts.js';
 import {
   BAR_VISIBILITY_KEYS,
   activeSelectors,
@@ -16,12 +8,16 @@ import {
   applyBannerTranslation,
   applyBarVisibility,
   applyCustomCat,
+  barAssetUrl,
   findInAdded,
+  getBarThemeCat,
+  getPromoBanners,
   getCurrentScrubberSrc,
   injectPromoBanner,
   isMobileSafari,
   rafCoalesce,
   runSelectorHealthCheck,
+  setBarTheme,
   setCatStyleOverrides,
   setCurrentScrubberSrc,
   setCustomCatDataUrl,
@@ -29,7 +25,6 @@ import {
   togglePreview,
   updateActiveCatElements,
   updateCatStyleOverride,
-  url,
   waitForElement,
 } from './contentScript/helpers.js';
 import { count, track } from './contentScript/perfStats.js';
@@ -39,8 +34,11 @@ chrome.storage.local.get([STORAGE_KEYS.CUSTOM_USER_CAT, STORAGE_KEYS.CAT_STYLE_O
     setCatStyleOverrides(localResult[STORAGE_KEYS.CAT_STYLE_OVERRIDES]);
   }
 
-  chrome.storage.sync.get([STORAGE_KEYS.SELECTED_CAT], syncResult => {
-    const saved = syncResult[STORAGE_KEYS.SELECTED_CAT];
+  chrome.storage.sync.get([STORAGE_KEYS.SELECTED_CAT, STORAGE_KEYS.BAR_THEME], syncResult => {
+    const theme = syncResult[STORAGE_KEYS.BAR_THEME];
+    const saved = syncResult[STORAGE_KEYS.SELECTED_CAT] || (theme && getBarThemeCat(theme));
+
+    setBarTheme(theme);
 
     if (saved === CUSTOM_CAT_SENTINEL && localResult.customUserCat) {
       applyCustomCat(localResult.customUserCat);
@@ -63,6 +61,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   });
 
   applyBarVisibility(settings);
+
+  if (changes[STORAGE_KEYS.BAR_THEME]) setBarTheme(changes[STORAGE_KEYS.BAR_THEME].newValue);
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -129,6 +129,7 @@ if (isMobileSafari) {
         }
       }, 'mobileContent'),
     );
+
     count('observersActive');
 
     // attributeFilter limits fires to the attributes the callback actually
@@ -167,7 +168,7 @@ if (isMobileSafari) {
           item.style.setProperty('background', 'transparent', 'important');
           const img = document.createElement('img');
 
-          img.src = url + ASSETS.RAINBOW;
+          img.src = barAssetUrl('rainbow');
           img.className = PLUGIN_CLASSES.RAINBOW;
 
           item.parentNode
@@ -187,7 +188,7 @@ if (isMobileSafari) {
             item.style.setProperty('background', 'transparent', 'important');
             const img = document.createElement('img');
 
-            img.src = url + ASSETS.RAINBOW;
+            img.src = barAssetUrl('rainbow');
             img.className = PLUGIN_CLASSES.RAINBOW;
             img.style.setProperty('min-width', 'auto', 'important');
             item.append(img);
@@ -200,6 +201,7 @@ if (isMobileSafari) {
         });
       }, 'mobileBody'),
     );
+
     count('observersActive');
 
     observer.observe(player, {
@@ -231,7 +233,7 @@ if (isMobileSafari) {
 
     const img = document.createElement('img');
 
-    img.src = url + ASSETS.RAINBOW;
+    img.src = barAssetUrl('rainbow');
     img.className = PLUGIN_CLASSES.MAIN_RAINBOW_WATCHED;
     img.style.cssText = 'height:12px;top:0px;position:absolute;width:100%';
     item.style.position = 'relative';
@@ -253,7 +255,7 @@ if (isMobileSafari) {
 
     const img = document.createElement('img');
 
-    img.src = url + ASSETS.RAINBOW;
+    img.src = barAssetUrl('rainbow');
     img.className = PLUGIN_CLASSES.MAIN_RAINBOW;
     item.append(img);
   };
@@ -356,6 +358,7 @@ if (isMobileSafari) {
         }
       }, 'content'),
     );
+
     count('observersActive');
 
     observer.observe(contentEl, { attributes: false, childList: true, subtree: true });
@@ -418,17 +421,15 @@ if (isMobileSafari) {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') return;
 
-    const banner = document.getElementById(PLUGIN_IDS.PROMO_BANNER);
+    getPromoBanners().forEach(banner => {
+      if (changes[STORAGE_KEYS.THEME]) {
+        banner.classList.toggle(PLUGIN_CLASSES.LIGHT_THEME, changes[STORAGE_KEYS.THEME].newValue === 'light');
+      }
 
-    if (!banner) return;
-
-    if (changes[STORAGE_KEYS.THEME]) {
-      banner.classList.toggle(PLUGIN_CLASSES.LIGHT_THEME, changes[STORAGE_KEYS.THEME].newValue === 'light');
-    }
-
-    if (changes[STORAGE_KEYS.LANGUAGE]) {
-      applyBannerTranslation(banner, changes[STORAGE_KEYS.LANGUAGE].newValue);
-    }
+      if (changes[STORAGE_KEYS.LANGUAGE]) {
+        applyBannerTranslation(banner, changes[STORAGE_KEYS.LANGUAGE].newValue);
+      }
+    });
   });
 }
 

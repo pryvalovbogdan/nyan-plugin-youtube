@@ -108,3 +108,72 @@ describe('findInAdded', () => {
     expect(helpers.findInAdded([rootMatch, rootWithChild], '.bar')).toEqual([rootMatch, inner]);
   });
 });
+
+describe('bar theme', () => {
+  const base = 'chrome-extension://test/assets/';
+
+  // Images keyed by the src they currently show; the stub matches `img[src="…"]`.
+  const page = srcs => {
+    const imgs = srcs.map(src => ({ src }));
+
+    globalThis.document = {
+      querySelectorAll: sel => imgs.filter(img => sel === `img[src="${img.src}"]`),
+    };
+
+    return imgs;
+  };
+
+  beforeEach(() => helpers.setBarTheme('default'));
+
+  it('builds bar urls from the active theme', () => {
+    page([]);
+    expect(helpers.barAssetUrl('rainbow')).toBe(`${base}rainbow.png`);
+    helpers.setBarTheme('winter');
+    expect(helpers.barAssetUrl('rainbow')).toBe(`${base}winter-rainbow.png`);
+    expect(helpers.barAssetUrl('nightSky')).toBe(`${base}winter-sky.gif`);
+  });
+
+  it('swaps bar images already on the page and leaves others alone', () => {
+    const [rainbow, sky, cat] = page([`${base}rainbow.png`, `${base}night-sky.gif`, `${base}catty.gif`]);
+
+    helpers.setBarTheme('winter');
+    expect([rainbow.src, sky.src, cat.src]).toEqual([
+      `${base}winter-rainbow.png`,
+      `${base}winter-sky.gif`,
+      `${base}catty.gif`,
+    ]);
+
+    helpers.setBarTheme('default');
+    expect([rainbow.src, sky.src]).toEqual([`${base}rainbow.png`, `${base}night-sky.gif`]);
+  });
+
+  it('falls back to the default theme for unknown names', () => {
+    page([]);
+    helpers.setBarTheme('winter');
+    helpers.setBarTheme('nope');
+    expect(helpers.barAssetUrl('rainbow')).toBe(`${base}rainbow.png`);
+    expect(helpers.getBarThemeCat('winter')).toBe('penguin-ice-cream.gif');
+    expect(helpers.getBarThemeCat(undefined)).toBe('catty.gif');
+  });
+});
+
+describe('pendingBanners', () => {
+  const pending = prefs => helpers.pendingBanners(prefs).map(b => b.textKey);
+
+  it('shows only the winter banner until it is dismissed', () => {
+    expect(pending({})).toEqual(['winterBannerText']);
+    expect(pending({ winterBannerDismissed: true })).toEqual([]);
+  });
+
+  it('no longer shows the custom cat banner', () => {
+    expect(pending({ bannerDismissed: false })).toEqual(['winterBannerText']);
+  });
+
+  it('gives every banner its own storage key and element id', () => {
+    const keys = helpers.BANNERS.map(b => b.storageKey);
+    const ids = helpers.BANNERS.map(b => b.id);
+
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});

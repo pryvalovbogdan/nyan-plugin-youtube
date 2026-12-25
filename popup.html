@@ -19,6 +19,19 @@
         <button id="langDropdownTrigger" class="lang-dropdown-trigger">English</button>
         <div id="langDropdownMenu" class="lang-dropdown-menu"></div>
     </div>
+    <div class="bar-theme-container">
+        <span class="controls-section-title" data-i18n="barTheme">Theme</span>
+        <div class="bar-theme-options" role="radiogroup" aria-label="Theme">
+            <button type="button" class="bar-theme-option" data-bar-theme="default" role="radio" aria-checked="false">
+                <img class="bar-theme-swatch" src="./assets/rainbow.png" alt="">
+                <span data-i18n="barThemeDefault">Default</span>
+            </button>
+            <button type="button" class="bar-theme-option" data-bar-theme="winter" role="radio" aria-checked="false">
+                <img class="bar-theme-swatch" src="./assets/winter-rainbow.png" alt="">
+                <span data-i18n="barThemeWinter">Winter</span>
+            </button>
+        </div>
+    </div>
     <div class="upload-bar">
         <label class="upload-button" for="gifUploader" title="Upload your own custom GIF!" data-i18n-title="uploadGifHint">
             <span class="upload-plus-icon">+</span>
