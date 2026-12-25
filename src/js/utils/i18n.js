@@ -1,7 +1,7 @@
 export const TRANSLATIONS = {
   en: {
     title: 'Kitty selector',
-    donate: 'Donate',
+    support: 'Support',
     customize: 'Customize',
     more: 'More',
     rateUs: 'Rate Us',
@@ -26,7 +26,7 @@ export const TRANSLATIONS = {
   },
   es: {
     title: 'Selector de gatito',
-    donate: 'Donar',
+    support: 'Apoyar',
     customize: 'Personalizar',
     more: 'Más',
     rateUs: 'Califícanos',
@@ -51,7 +51,7 @@ export const TRANSLATIONS = {
   },
   pt: {
     title: 'Seletor de gatinho',
-    donate: 'Doar',
+    support: 'Apoiar',
     customize: 'Personalizar',
     more: 'Mais',
     rateUs: 'Avalie-nos',
@@ -76,7 +76,7 @@ export const TRANSLATIONS = {
   },
   vi: {
     title: 'Chọn mèo',
-    donate: 'Quyên góp',
+    support: 'Ủng hộ',
     customize: 'Tùy chỉnh',
     more: 'Thêm',
     rateUs: 'Đánh giá',
@@ -101,7 +101,7 @@ export const TRANSLATIONS = {
   },
   id: {
     title: 'Pilih kucing',
-    donate: 'Donasi',
+    support: 'Dukung',
     customize: 'Kustomisasi',
     more: 'Lebih',
     rateUs: 'Beri nilai',
@@ -126,7 +126,7 @@ export const TRANSLATIONS = {
   },
   fr: {
     title: 'Sélecteur de chaton',
-    donate: 'Faire un don',
+    support: 'Soutenir',
     customize: 'Personnaliser',
     more: 'Plus',
     rateUs: 'Notez-nous',
@@ -151,7 +151,7 @@ export const TRANSLATIONS = {
   },
   tl: {
     title: 'Pumili ng pusa',
-    donate: 'Mag-donate',
+    support: 'Suporta',
     customize: 'I-customize',
     more: 'Higit pa',
     rateUs: 'I-rate kami',
@@ -176,7 +176,7 @@ export const TRANSLATIONS = {
   },
   tr: {
     title: 'Kedi seçici',
-    donate: 'Bağış yap',
+    support: 'Destekle',
     customize: 'Özelleştir',
     more: 'Daha fazla',
     rateUs: 'Değerlendir',
@@ -201,7 +201,7 @@ export const TRANSLATIONS = {
   },
   pl: {
     title: 'Wybór kotka',
-    donate: 'Wspomóż',
+    support: 'Wesprzyj',
     customize: 'Dostosuj',
     more: 'Więcej',
     rateUs: 'Oceń nas',
@@ -226,7 +226,7 @@ export const TRANSLATIONS = {
   },
   de: {
     title: 'Kätzchen-Auswahl',
-    donate: 'Spenden',
+    support: 'Unterstützen',
     customize: 'Anpassen',
     more: 'Mehr',
     rateUs: 'Bewerte uns',
@@ -251,7 +251,7 @@ export const TRANSLATIONS = {
   },
   uk: {
     title: 'Вибір котика',
-    donate: 'Задонатити',
+    support: 'Підтримати',
     customize: 'Налаштувати',
     more: 'Більше',
     rateUs: 'Оцінити нас',
@@ -276,7 +276,7 @@ export const TRANSLATIONS = {
   },
   sk: {
     title: 'Výber mačky',
-    donate: 'Podporiť',
+    support: 'Podporiť',
     customize: 'Prispôsobiť',
     more: 'Viac',
     rateUs: 'Ohodnoťte nás',

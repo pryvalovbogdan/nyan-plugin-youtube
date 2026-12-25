@@ -7,7 +7,7 @@ export class LanguageModule extends PopupModule {
     const t = getTranslation(lang);
 
     const title = document.getElementById('popupTitle');
-    const donateBtn = document.getElementById('donateBtn');
+    const supportBtn = document.getElementById('supportBtn');
     const customizeBtn = document.getElementById('customizeBtn');
     const moreBtn = document.getElementById('moreBtn');
     const rateUsLabel = document.getElementById('rateUsLabel');
@@ -21,7 +21,7 @@ export class LanguageModule extends PopupModule {
 
     if (title) title.textContent = t.title;
 
-    if (donateBtn) donateBtn.textContent = t.donate;
+    if (supportBtn) supportBtn.textContent = t.support;
 
     if (customizeBtn) customizeBtn.textContent = t.customize;
 

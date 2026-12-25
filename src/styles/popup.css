@@ -158,7 +158,10 @@ body {
   text-decoration: none;
   display: block;
   text-align: center;
-  flex: 1;
+
+  /* Grow from the label's own width so long labels (Customize, Unterstützen)
+     take more room instead of being cut off in three equal columns. */
+  flex: 1 1 auto;
   min-width: 0;
   padding: 6px 4px;
   white-space: nowrap;
