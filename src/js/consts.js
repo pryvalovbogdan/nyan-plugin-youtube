@@ -289,4 +289,9 @@ export const catsData = {
     section: 'friends',
     styles: { height: '36px', top: '-20px', topHover: '-23px', topMusic: '-9px' },
   },
+  'retro-coin.gif': {
+    src: 'retro-coin.gif',
+    section: 'friends',
+    styles: { height: '30px', top: '-16px', topHover: '-19px', topMusic: '-5px' },
+  },
 };
