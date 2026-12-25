@@ -989,6 +989,7 @@ body.light-theme
 }
 
 .bar-theme-option {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   align-items: center;
@@ -1140,4 +1141,22 @@ body.winter-theme.light-theme
   .snowfall {
     display: none;
   }
+}
+
+/* Native radio kept for keyboard and screen readers, hidden behind the pill. */
+.bar-theme-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bar-theme-option:has(
+  .bar-theme-input:focus-visible
+) {
+  outline: 2px solid
+    var(--accent-color);
+  outline-offset: 2px;
 }

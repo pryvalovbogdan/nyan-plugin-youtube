@@ -50,19 +50,17 @@ function applyPopupTheme(theme) {
 }
 
 export class BarThemeModule extends PopupModule {
-  #options = [];
+  #inputs = [];
 
   #markActive(theme) {
-    this.#options.forEach(btn => {
-      const active = btn.dataset.barTheme === theme;
-
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-checked', String(active));
+    this.#inputs.forEach(input => {
+      input.checked = input.value === theme;
+      input.closest('.bar-theme-option')?.classList.toggle('active', input.checked);
     });
   }
 
   init() {
-    this.#options = [...document.querySelectorAll('[data-bar-theme]')];
+    this.#inputs = [...document.querySelectorAll('.bar-theme-input')];
 
     chrome.storage.sync.get([STORAGE_KEYS.BAR_THEME], result => {
       const theme = result[STORAGE_KEYS.BAR_THEME] || DEFAULT_BAR_THEME;
@@ -71,11 +69,11 @@ export class BarThemeModule extends PopupModule {
       applyPopupTheme(theme);
     });
 
-    this.#options.forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const theme = btn.dataset.barTheme;
+    this.#inputs.forEach(input => {
+      input.addEventListener('change', async () => {
+        const theme = input.value;
 
-        if (!BAR_THEMES[theme] || btn.classList.contains('active')) return;
+        if (!input.checked || !BAR_THEMES[theme]) return;
 
         this.#markActive(theme);
         applyPopupTheme(theme);

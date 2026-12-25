@@ -21,15 +21,17 @@
     </div>
     <div class="bar-theme-container">
         <span class="controls-section-title" data-i18n="barTheme">Theme</span>
-        <div class="bar-theme-options" role="radiogroup" aria-label="Theme">
-            <button type="button" class="bar-theme-option" data-bar-theme="default" role="radio" aria-checked="false">
+        <div class="bar-theme-options">
+            <label class="bar-theme-option">
+                <input type="radio" class="bar-theme-input" name="barTheme" value="default">
                 <img class="bar-theme-swatch" src="./assets/rainbow.png" alt="">
                 <span data-i18n="barThemeDefault">Default</span>
-            </button>
-            <button type="button" class="bar-theme-option" data-bar-theme="winter" role="radio" aria-checked="false">
+            </label>
+            <label class="bar-theme-option">
+                <input type="radio" class="bar-theme-input" name="barTheme" value="winter">
                 <img class="bar-theme-swatch" src="./assets/winter-rainbow.png" alt="">
                 <span data-i18n="barThemeWinter">Winter</span>
-            </button>
+            </label>
         </div>
     </div>
     <div class="upload-bar">

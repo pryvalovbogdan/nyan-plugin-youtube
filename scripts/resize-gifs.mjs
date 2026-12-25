@@ -3,11 +3,11 @@
 // (x1.5 on hover) and ~80px popup tiles, but several sources are ~500px —
 // the browser decodes every frame at full size, then scales on each repaint.
 //
-// Requires gifsicle on PATH (`brew install gifsicle`). Usage:
+// Requires gifsicle (`brew install gifsicle`). Usage:
 //   node scripts/resize-gifs.mjs          # resize
 //   node scripts/resize-gifs.mjs --dry    # list what would change
 import { execFileSync } from 'node:child_process';
-import { readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,8 +18,17 @@ const CAT_MAX = 160;
 const OVERRIDES = { 'night-sky.gif': '260x48' };
 const dry = process.argv.includes('--dry');
 
+// Run gifsicle from a fixed install location rather than whatever PATH resolves.
+const GIFSICLE_PATHS = ['/opt/homebrew/bin/gifsicle', '/usr/local/bin/gifsicle', '/usr/bin/gifsicle'];
+const GIFSICLE = GIFSICLE_PATHS.find(p => existsSync(p));
+
+if (!GIFSICLE) {
+  console.error(`gifsicle not found in ${GIFSICLE_PATHS.join(', ')} (brew install gifsicle)`);
+  process.exit(1);
+}
+
 const size = file => {
-  const out = execFileSync('gifsicle', ['--sinfo', file], { encoding: 'utf8' });
+  const out = execFileSync(GIFSICLE, ['--sinfo', file], { encoding: 'utf8' });
   const [, w, h] = out.match(/logical screen (\d+)x(\d+)/);
 
   return [Number(w), Number(h)];
@@ -42,7 +51,7 @@ for (const name of readdirSync(ASSETS_DIR).filter(f => f.endsWith('.gif'))) {
 
   const tmp = `${file}.tmp`;
 
-  execFileSync('gifsicle', ['-O3', '--resize-fit', fit, file, '-o', tmp]);
+  execFileSync(GIFSICLE, ['-O3', '--resize-fit', fit, file, '-o', tmp]);
   const after = statSync(tmp).size;
   const [nw, nh] = size(tmp);
 
