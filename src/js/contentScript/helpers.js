@@ -9,6 +9,7 @@ import {
   YT_SELECTORS,
   debugLog,
 } from '../consts.js';
+import { count, track } from './perfStats.js';
 import { resolveCatStyles } from '../utils/catStyles.js';
 import { detectBrowserLanguage, getTranslation } from '../utils/i18n.js';
 
@@ -70,9 +71,10 @@ export function waitForElement(selector, callback) {
     return;
   }
 
-  let count = 0;
+  let ticks = 0;
 
   const id = setInterval(() => {
+    count('waitForElement.tick');
     const found = document.querySelector(selector);
 
     if (found) {
@@ -82,7 +84,7 @@ export function waitForElement(selector, callback) {
       return;
     }
 
-    if (++count >= MAX_ITERATIONS) {
+    if (++ticks >= MAX_ITERATIONS) {
       clearInterval(id);
     }
   }, 500);
@@ -95,10 +97,16 @@ export function waitForElement(selector, callback) {
 //
 // Mutation records from every batch in the frame are accumulated, so callbacks
 // that inspect `addedNodes` never miss nodes from an earlier batch.
-export function rafCoalesce(fn) {
+//
+// `name` labels the debug-only perf counters (perfStats.js).
+export function rafCoalesce(fn, name = 'anon') {
   let pending = null;
+  const flush = track(`${name}.flush`, fn);
 
   return mutations => {
+    count(`${name}.raw`);
+    count(`${name}.records`, mutations ? mutations.length : 0);
+
     if (pending) {
       if (mutations) pending.push(...mutations);
 
@@ -110,7 +118,7 @@ export function rafCoalesce(fn) {
       const m = pending;
 
       pending = null;
-      fn(m);
+      flush(m);
     });
   };
 }
@@ -240,7 +248,9 @@ export function addObserver(node, config = { attributes: false, childList: true,
 
   observedNodes.add(node);
 
-  const observer = new MutationObserver(rafCoalesce(() => toggleToolBars(node, true)));
+  const observer = new MutationObserver(rafCoalesce(() => toggleToolBars(node, true), 'chapter'));
+
+  count('observersActive');
 
   observer.observe(node, config);
 }

@@ -32,6 +32,7 @@ import {
   url,
   waitForElement,
 } from './contentScript/helpers.js';
+import { count } from './contentScript/perfStats.js';
 
 chrome.storage.local.get([STORAGE_KEYS.CUSTOM_USER_CAT, STORAGE_KEYS.CAT_STYLE_OVERRIDES], localResult => {
   if (localResult[STORAGE_KEYS.CAT_STYLE_OVERRIDES]) {
@@ -126,8 +127,9 @@ if (isMobileSafari) {
             }
           });
         }
-      }),
+      }, 'mobileContent'),
     );
+    count('observersActive');
 
     // attributeFilter limits fires to the attributes the callback actually
     // reacts to. Without it, every aria-*, data-*, focus-state churn fires.
@@ -196,8 +198,9 @@ if (isMobileSafari) {
             item.classList.remove(PLUGIN_CLASSES.SCRUBBER_ATTACHED);
           }
         });
-      }),
+      }, 'mobileBody'),
     );
+    count('observersActive');
 
     observer.observe(player, {
       attributes: true,
@@ -304,8 +307,9 @@ if (isMobileSafari) {
           miniScrubber.classList.add(PLUGIN_CLASSES.MINI_PLAYER_ATTACHED);
           toggleCurrentVideo();
         }
-      }),
+      }, 'content'),
     );
+    count('observersActive');
 
     observer.observe(contentEl, { attributes: false, childList: true, subtree: true });
 
@@ -315,14 +319,16 @@ if (isMobileSafari) {
   });
 
   // Video hover preview
-  const observePreview = root => {
-    const observer = new MutationObserver(rafCoalesce(() => togglePreview()));
+  const observePreview = (root, name) => {
+    const observer = new MutationObserver(rafCoalesce(() => togglePreview(), name));
+
+    count('observersActive');
 
     observer.observe(root, { attributes: false, childList: true, subtree: true });
     togglePreview();
   };
 
-  waitForElement(YT_SELECTORS.PLAYER_CONTROLS, observePreview);
+  waitForElement(YT_SELECTORS.PLAYER_CONTROLS, el => observePreview(el, 'preview'));
 
   // Feed inline preview player lives in `ytd-app > #video-preview`, outside #content.
   // YouTube creates it lazily on first thumbnail hover, so wait for it on ytd-app's
@@ -331,18 +337,19 @@ if (isMobileSafari) {
     const existing = app.querySelector(`:scope > ${YT_SELECTORS.VIDEO_PREVIEW}`);
 
     if (existing) {
-      observePreview(existing);
+      observePreview(existing, 'previewFeed');
 
       return;
     }
 
     const appObserver = new MutationObserver(() => {
+      count('appObserver.raw');
       const preview = app.querySelector(`:scope > ${YT_SELECTORS.VIDEO_PREVIEW}`);
 
       if (!preview) return;
 
       appObserver.disconnect();
-      observePreview(preview);
+      observePreview(preview, 'previewFeed');
     });
 
     appObserver.observe(app, { childList: true });
